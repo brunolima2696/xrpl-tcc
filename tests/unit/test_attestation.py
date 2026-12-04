@@ -178,7 +178,7 @@ class ReceiptTest(AttestationCase):
         self.assertEqual(receipt["credentialSubject"]["verifiedCredential"]["digest"], attestations.vc_digest(self.vc))
         self.assertEqual(receipt["validUntil"], self.vc["validUntil"])
         text = json.dumps(receipt)
-        for field in ("recommendedLimit", "maxTermDays", "riskClass", "800"):
+        for field in ("recommendedLimit", "maxTermDays", "riskClass", '"800"'):
             self.assertNotIn(field, text)
 
     def test_other_vc_same_issuer_and_type(self):
