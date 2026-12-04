@@ -60,7 +60,6 @@ JSON_RPC_URL = os.getenv("PISTIS_JSON_RPC_URL") or os.getenv("JSON_RPC_URL", "ht
 # GUI_PORT is the former name of PISTIS_API_PORT, kept for existing .env files.
 API_PORT = int(os.getenv("PISTIS_API_PORT") or os.getenv("GUI_PORT") or "8080")
 COUNTERPARTY_PREFIX = os.getenv("PISTIS_COUNTERPARTY_PREFIX") or "53545800"
-IPFS_API = os.getenv("IPFS_API") or "http://127.0.0.1:5001"
 DID_NETWORK_ID = os.getenv("PISTIS_DID_NETWORK_ID") or "777"
 CHALLENGE_TTL = int(os.getenv("PISTIS_CHALLENGE_TTL") or "300")
 VERIFICATION_MAX_AGE = int(os.getenv("PISTIS_VERIFICATION_MAX_AGE") or "3600")
@@ -76,5 +75,5 @@ PEER_PORT = int(os.getenv("PISTIS_PEER_PORT") or "8090")
 PEER_TOKEN = os.getenv("PISTIS_PEER_TOKEN") or ""
 PEER_URLS = {role: (os.getenv(f"PISTIS_PEER_{role.upper()}_URL") or "").rstrip("/") for role in SERVICE_ROLES}
 PEER_TIMEOUT = int(os.getenv("PISTIS_PEER_TIMEOUT") or "30")
-# IPFS API hosts accepted besides localhost (e.g. the ipfs container inside the Docker network).
-IPFS_ALLOWED_HOSTS = ["localhost", "127.0.0.1", *host_list("PISTIS_IPFS_ALLOWED_HOSTS")]
+# Public documents of each role: https://<role>.<PUBLIC_DOMAIN>/poc-pistis/documentos/<digest>.
+PUBLIC_DOMAIN = os.getenv("PISTIS_PUBLIC_DOMAIN") or "76-13-164-141.sslip.io"

@@ -4,7 +4,7 @@
   "papel": "depositante",
   "titulo": "Elegibilidade de Depositante",
   "aviso": "Critérios ilustrativos da PoC Pistis. Os indicadores e limites não derivam de modelo de crédito calibrado; a análise de crédito em si está fora do escopo do trabalho. O que a PoC demonstra é que o critério é público, versionado e verificável a partir do DID do Emissor.",
-  "finalidade": "Atestar que o Depositante pode aportar liquidez em Vaults cuja política de Depositantes aceite este tipo.",
+  "finalidade": "Atestar que o Depositante pode aportar liquidez em reservas de liquidez cuja política de Depositantes aceite este tipo.",
   "perfil": "Investidor institucional apto a assumir o risco de crédito sem colateral.",
   "criterios": [
     "Ser investidor profissional ou qualificado (Resolução CVM 30) ou instituição autorizada pelo Banco Central.",
@@ -17,7 +17,7 @@
     "Declaração de investidor profissional ou qualificado, ou autorização de funcionamento.",
     "Cadeia societária até o beneficiário final.",
     "Declaração de origem dos recursos.",
-    "DID do Depositante registrado no XRP Ledger, com a chave de cifragem (keyAgreement)."
+    "DID do Depositante, com a chave de cifragem (keyAgreement)."
   ],
   "verificacao": [
     "Conferir o enquadramento como investidor profissional ou qualificado.",
@@ -29,14 +29,14 @@
   },
   "conteudoDaVC": [
     "credentialSubject.id: DID do Depositante",
-    "validUntil: fim da validade, igual à expiração da Credential no ledger"
+    "validUntil: fim da validade; quem registrar a credencial não pode estender esse prazo"
   ],
-  "privacidade": "Os documentos ficam com o Emissor. No ledger fica só a Credential, com Emissor, tipo, expiração e o URI da VC cifrada para o Depositante.",
+  "privacidade": "Os documentos ficam com o Emissor. A VC é cifrada para o Depositante e entregue diretamente a ele. A lista de status pública não identifica titulares.",
   "revogacao": [
     "Inclusão em lista de sanções.",
     "Perda do enquadramento como investidor profissional ou qualificado.",
     "Informação falsa ou omitida no pedido.",
-    "A revogação é feita com CredentialDelete: a partir do ledger seguinte, novos depósitos com esta credencial são recusados."
+    "A revogação liga o bit da VC na lista de status publicada pelo Emissor: a VC deixa de ser aceita em novas verificações, e os depósitos já feitos não mudam."
   ],
   "renovacao": "A credencial expira; o Depositante faz novo pedido com as declarações atualizadas."
 }

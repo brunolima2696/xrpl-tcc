@@ -1,0 +1,352 @@
+{
+  "id": "S2",
+  "descricao": "Depositante: VC, atestação pelo Verificador, aceite e depósito",
+  "passou": true,
+  "erro": null,
+  "contas": {
+    "emissor_de_credenciais": {
+      "address": "rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd",
+      "public_key": "EDD5B6CE5EBF6619E56552E298D8CB0059FB2088BA811FD9A6F154F515CD60FCD3"
+    },
+    "verificador": {
+      "address": "rUTpMbw5str4NsMBAhCz7p5cs5aWRaCjzq",
+      "public_key": "EDC3F3A8D9EB609548ED7FEBA4E15216DBAC555C433D0C1780FA7A3F4A2499851C"
+    },
+    "loan_broker": {
+      "address": "rhDPMZmqzFExtfv861jcbAVf4GcBcLgaN4",
+      "public_key": "EDEA028EE17FD33F544B1FCB7978FC29A57064ABB013B996DEB452FD492DA45324"
+    },
+    "depositante": {
+      "address": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+      "public_key": "ED702C058B5AE227F83EC48E0F56BFC1A0566978F610CF8BA94F9D07379FD0B77D"
+    },
+    "tomador": {
+      "address": "rEfCCTL2koSe2yxYykk93JzNGAAQWNaSMG",
+      "public_key": "ED65E8FF598991BFD8C58E41F6A1954A651A6D14486F14482A10AD3C6EFEC606BA"
+    },
+    "emissor_fora_da_politica": {
+      "address": "rDz7iJFZfpZj6bhbh7QEy5jVzq8X7kbMJa",
+      "public_key": "ED95F2B0E0CED39D46BBF1DEE91BBB3652D973D23DACD4A344681EEAC0FEA9884F"
+    },
+    "tomador_s6": {
+      "address": "rsXRH9UpJhPTgEER6Uq2WSenXYQyAtFKUh",
+      "public_key": "EDE5671D74CCD961535591B92A77801B2CD0D3F440BA4269FE6778CBB24F7AF019"
+    },
+    "tomador_s7": {
+      "address": "rJchds22LMfdXA6QYcvN9ci5XZn3cfdVfv",
+      "public_key": "ED3016B41CEF2B253A331CA0C6D1BA59F05E74CF77C1555B9112DCA3E31D22EEC7"
+    }
+  },
+  "etapas": [
+    {
+      "etapa": "depositante.request_credential",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "result": "requested",
+        "request": {
+          "id": "fde2cf924cdb4ec9a286e6f4c9fdca0b",
+          "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+          "credential_type": "PISTIS:DEPOSITOR:v1",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.issue_credential",
+      "valores": {
+        "request_id": "fde2cf924cdb4ec9a286e6f4c9fdca0b"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "issued",
+        "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+        "status_index": 0,
+        "delivered": {
+          "id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+          "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+          "credential_type": "PISTIS:DEPOSITOR:v1"
+        },
+        "revoked_previous": []
+      }
+    },
+    {
+      "etapa": "depositante.request_attestation",
+      "valores": {
+        "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "delivered",
+        "verifier": "verificador",
+        "presentation_id": "ac8676de84cc4c6ab3529ec12993a8b0",
+        "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b"
+      }
+    },
+    {
+      "etapa": "verificador.verify_and_attest",
+      "valores": {
+        "presentation_id": "ac8676de84cc4c6ab3529ec12993a8b0"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "attested",
+        "hash": "8B21884EAACC78866E253972B2EA6608DAF9571D38FBE839FEEDB9E44366E74B",
+        "transaction_result": "tesSUCCESS",
+        "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+        "credential_type": "PISTIS:DEPOSITOR:v1",
+        "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZwAYkyFPNn2WdSudNxMDFRwR8HzLhMtNUkVWdUZ1xtW2",
+        "verification": {
+          "id": "28db4e192fe8418f8e1dd80453284405",
+          "presentation_id": "ac8676de84cc4c6ab3529ec12993a8b0",
+          "status": "valid",
+          "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+          "credential_type": "PISTIS:DEPOSITOR:v1",
+          "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+          "attestation_result": "attested"
+        }
+      }
+    },
+    {
+      "etapa": "depositante.accept_credential",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "AD96D52CBB701E28CE0F408AA257F07F9C62113C6211F0A9898B6F18B70FDC52",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "depositante.deposit",
+      "valores": {
+        "amount": "1000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "BBB2AA7626668C6726310E8DD32EA2DE5B5044917E6D0486322A80B5D1EA8D73",
+        "result": "tesSUCCESS"
+      }
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "pedido do Depositante para PISTIS:DEPOSITOR:v1 ao Emissor",
+      "ok": true,
+      "detalhe": {
+        "id": "fde2cf924cdb4ec9a286e6f4c9fdca0b",
+        "created_at": "2026-12-04T02:42:50.480722+00:00",
+        "subject_role": "depositante",
+        "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+        "issuer": "rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd",
+        "credential_type": "PISTIS:DEPOSITOR:v1",
+        "status": "pending",
+        "vp_attached": false
+      }
+    },
+    {
+      "descricao": "Emissor não cria Credential no ledger (só a VC)",
+      "ok": true,
+      "detalhe": null
+    },
+    {
+      "descricao": "VC registrada no Depositante (vcs.jsonl)",
+      "ok": true,
+      "detalhe": [
+        {
+          "id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+          "issuer": "rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd",
+          "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+          "subject_role": "depositante",
+          "credential_type": "PISTIS:DEPOSITOR:v1",
+          "valid_until": "2027-06-02T02:42:50Z",
+          "request_id": "fde2cf924cdb4ec9a286e6f4c9fdca0b",
+          "received_at": "2026-12-04T02:42:50Z"
+        }
+      ]
+    },
+    {
+      "descricao": "depositante: VP entregue ao Verificador com a VC urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+      "ok": true,
+      "detalhe": {
+        "result": "delivered",
+        "verifier": "verificador",
+        "presentation_id": "ac8676de84cc4c6ab3529ec12993a8b0",
+        "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b"
+      }
+    },
+    {
+      "descricao": "Verificador atesta: CredentialCreate tesSUCCESS",
+      "ok": true,
+      "detalhe": {
+        "result": "attested",
+        "hash": "8B21884EAACC78866E253972B2EA6608DAF9571D38FBE839FEEDB9E44366E74B",
+        "transaction_result": "tesSUCCESS",
+        "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+        "credential_type": "PISTIS:DEPOSITOR:v1",
+        "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZwAYkyFPNn2WdSudNxMDFRwR8HzLhMtNUkVWdUZ1xtW2",
+        "verification": {
+          "id": "28db4e192fe8418f8e1dd80453284405",
+          "presentation_id": "ac8676de84cc4c6ab3529ec12993a8b0",
+          "status": "valid",
+          "subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+          "credential_type": "PISTIS:DEPOSITOR:v1",
+          "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+          "attestation_result": "attested"
+        }
+      }
+    },
+    {
+      "descricao": "depositante: Credential PISTIS:DEPOSITOR:v1 no ledger com Issuer = Verificador",
+      "ok": true,
+      "detalhe": {
+        "CredentialType": "5049535449533A4445504F5349544F523A7631",
+        "Expiration": 865219370,
+        "Flags": 0,
+        "Issuer": "rUTpMbw5str4NsMBAhCz7p5cs5aWRaCjzq",
+        "IssuerNode": "0",
+        "LedgerEntryType": "Credential",
+        "PreviousTxnID": "8B21884EAACC78866E253972B2EA6608DAF9571D38FBE839FEEDB9E44366E74B",
+        "PreviousTxnLgrSeq": 334,
+        "Subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+        "SubjectNode": "0",
+        "URI": "68747470733A2F2F7665726966696361646F722E37362D31332D3136342D3134312E73736C69702E696F2F706F632D7069737469732F646F63756D656E746F732F7A516D5A7741596B7946504E6E3257645375644E784D444652775238487A4C684D744E556B565764555A3178745732",
+        "index": "02A99180F4C9E09419B6BCEE020465E14E421FB97C27DD6B3F8690651D14C9F3"
+      }
+    },
+    {
+      "descricao": "depositante: URI da Credential é recibo cujo verifiedCredential.id é a VC atestada",
+      "ok": true,
+      "detalhe": {
+        "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZwAYkyFPNn2WdSudNxMDFRwR8HzLhMtNUkVWdUZ1xtW2",
+        "verifiedCredential": {
+          "id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+          "issuer": "did:xrpl:777:rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd",
+          "digest": "35e69b5cfbd35a2a824560e6a2d0b286d9db9ad885397f53b5db85db359980ab",
+          "digestAlgorithm": "sha-256",
+          "credentialStatus": {
+            "id": "did:xrpl:777:rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd#status-list-0",
+            "statusListCredential": "did:xrpl:777:rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd#status-list",
+            "statusListIndex": "0",
+            "statusPurpose": "revocation",
+            "type": "BitstringStatusListEntry"
+          }
+        }
+      }
+    },
+    {
+      "descricao": "depositante: recibo assinado pelo Verificador e com o Emissor da VC",
+      "ok": true,
+      "detalhe": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "created": "2026-12-04T02:42:50Z",
+        "verificationMethod": "did:xrpl:777:rUTpMbw5str4NsMBAhCz7p5cs5aWRaCjzq#key-1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+          "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2KPqY5EZJyymhtnQCuBPs5S2bL4Gt61hpc7CktugSJQxG3YcsbyYaTiMo3x74qptu3DNthqddcBFYCprg2LCkHpW"
+      }
+    },
+    {
+      "descricao": "depositante: Credential pendente de aceite",
+      "ok": true,
+      "detalhe": 0
+    },
+    {
+      "descricao": "depositante: Credential PISTIS:DEPOSITOR:v1 no ledger com Issuer = Verificador",
+      "ok": true,
+      "detalhe": {
+        "CredentialType": "5049535449533A4445504F5349544F523A7631",
+        "Expiration": 865219370,
+        "Flags": 65536,
+        "Issuer": "rUTpMbw5str4NsMBAhCz7p5cs5aWRaCjzq",
+        "IssuerNode": "0",
+        "LedgerEntryType": "Credential",
+        "PreviousTxnID": "AD96D52CBB701E28CE0F408AA257F07F9C62113C6211F0A9898B6F18B70FDC52",
+        "PreviousTxnLgrSeq": 335,
+        "Subject": "rM7i73zfEXJ4CmdQCSCeHe8TzaoHt9bZNf",
+        "SubjectNode": "0",
+        "URI": "68747470733A2F2F7665726966696361646F722E37362D31332D3136342D3134312E73736C69702E696F2F706F632D7069737469732F646F63756D656E746F732F7A516D5A7741596B7946504E6E3257645375644E784D444652775238487A4C684D744E556B565764555A3178745732",
+        "index": "02A99180F4C9E09419B6BCEE020465E14E421FB97C27DD6B3F8690651D14C9F3"
+      }
+    },
+    {
+      "descricao": "depositante: URI da Credential é recibo cujo verifiedCredential.id é a VC atestada",
+      "ok": true,
+      "detalhe": {
+        "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZwAYkyFPNn2WdSudNxMDFRwR8HzLhMtNUkVWdUZ1xtW2",
+        "verifiedCredential": {
+          "id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+          "issuer": "did:xrpl:777:rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd",
+          "digest": "35e69b5cfbd35a2a824560e6a2d0b286d9db9ad885397f53b5db85db359980ab",
+          "digestAlgorithm": "sha-256",
+          "credentialStatus": {
+            "id": "did:xrpl:777:rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd#status-list-0",
+            "statusListCredential": "did:xrpl:777:rhyoshk6v6d1MqcXcvExS1L2xioRY7R1cd#status-list",
+            "statusListIndex": "0",
+            "statusPurpose": "revocation",
+            "type": "BitstringStatusListEntry"
+          }
+        }
+      }
+    },
+    {
+      "descricao": "depositante: recibo assinado pelo Verificador e com o Emissor da VC",
+      "ok": true,
+      "detalhe": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "created": "2026-12-04T02:42:50Z",
+        "verificationMethod": "did:xrpl:777:rUTpMbw5str4NsMBAhCz7p5cs5aWRaCjzq#key-1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+          "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2KPqY5EZJyymhtnQCuBPs5S2bL4Gt61hpc7CktugSJQxG3YcsbyYaTiMo3x74qptu3DNthqddcBFYCprg2LCkHpW"
+      }
+    },
+    {
+      "descricao": "depositante: Credential aceita",
+      "ok": true,
+      "detalhe": 65536
+    },
+    {
+      "descricao": "VaultDeposit validado (tesSUCCESS)",
+      "ok": true,
+      "detalhe": {
+        "hash": "BBB2AA7626668C6726310E8DD32EA2DE5B5044917E6D0486322A80B5D1EA8D73",
+        "result": "tesSUCCESS"
+      }
+    }
+  ],
+  "objetos": {
+    "credential_antes_do_aceite": {
+      "index": "02A99180F4C9E09419B6BCEE020465E14E421FB97C27DD6B3F8690651D14C9F3",
+      "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZwAYkyFPNn2WdSudNxMDFRwR8HzLhMtNUkVWdUZ1xtW2",
+      "expiration": 865219370,
+      "flags": 0,
+      "receipt_id": "urn:uuid:3721c253-b512-4835-8182-d333d291b245",
+      "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+      "vc_digest": "35e69b5cfbd35a2a824560e6a2d0b286d9db9ad885397f53b5db85db359980ab"
+    },
+    "credential": {
+      "index": "02A99180F4C9E09419B6BCEE020465E14E421FB97C27DD6B3F8690651D14C9F3",
+      "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZwAYkyFPNn2WdSudNxMDFRwR8HzLhMtNUkVWdUZ1xtW2",
+      "expiration": 865219370,
+      "flags": 65536,
+      "receipt_id": "urn:uuid:3721c253-b512-4835-8182-d333d291b245",
+      "vc_id": "urn:uuid:fde2cf92-4cdb-4ec9-a286-e6f4c9fdca0b",
+      "vc_digest": "35e69b5cfbd35a2a824560e6a2d0b286d9db9ad885397f53b5db85db359980ab"
+    },
+    "vault_apos_deposito": {
+      "AssetsTotal": "1000000000",
+      "AssetsAvailable": "1000000000"
+    }
+  },
+  "observacoes": [],
+  "inicio": "2026-12-04T02:42:50.461352+00:00",
+  "fim": "2026-12-04T02:42:53.774945+00:00"
+}

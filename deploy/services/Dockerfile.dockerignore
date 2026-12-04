@@ -8,7 +8,6 @@
 deploy
 tests
 evidence
-ipfs
 docker
 src/**/*.jsonl
 data/state.json

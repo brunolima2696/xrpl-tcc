@@ -12,18 +12,23 @@ from src.pistis.infrastructure.config import settings
 from src.pistis.infrastructure.document_crypto import (
     ED25519_PUB, X25519_PUB, from_multikey, multikey, xrpl_public_key,
 )
-from src.pistis.infrastructure.ipfs import IPFS, MAX_DOCUMENT_BYTES, cid_from_uri
+from src.pistis.infrastructure.documents import FOLDER, MAX_DOCUMENT_BYTES, Documents, encode, parse
 from src.pistis.infrastructure.storage.json_store import JsonStore
 
 DID_CONTEXT = ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"]
 HOLDER_ROLES = ("tomador", "depositante")
 METHODOLOGY_SERVICE = "urn:pistis:service:methodology"
-# W3C Bitstring Status List of the Issuer's VCs, published on IPFS (see status_list.py).
+# W3C Bitstring Status List of the Issuer's VCs, published by the Issuer (see status_list.py).
 STATUS_LIST_SERVICE = "urn:pistis:service:status-list"
 STATUS_LIST_FRAGMENT = "#status-list"
 VERIFIER_POLICY_SERVICE = "urn:pistis:service:verifier-policy"
 VERIFIER_POLICY_FRAGMENT = "#politica"
 SIGNING_KEY = "#key-1"
+# DIDDocument field of the DID object (XLS-40): 256 bytes upstream, 1024 with the PistisLending amendment.
+MAX_DID_DOCUMENT_BYTES = 1024
+# Placeholders of a DID document uploaded as a file, replaced by the addresses this Issuer published.
+METHODOLOGY_PLACEHOLDER = "URL_METODOLOGIA"
+STATUS_LIST_PLACEHOLDER = "URL_LISTA_DE_STATUS"
 ENCRYPTION_KEY = "#key-x25519"
 PRIVATE_FIELDS = ("d", "seed", "privatekey", "private_key", "master_seed",
                   "privatekeymultibase", "secretkeymultibase", "privatekeyjwk")
@@ -104,7 +109,7 @@ def methodology_uri(document):
     for service in document.get("service", []):
         if isinstance(service, dict) and service.get("type") == METHODOLOGY_SERVICE:
             uri = service.get("serviceEndpoint", "")
-            cid_from_uri(uri)
+            parse(uri)
             return uri
     raise ValueError("O DID do Emissor não referencia uma metodologia.")
 
@@ -119,19 +124,21 @@ def status_list_service(document):
 
 
 def status_list_uri(document):
-    """ipfs:// URI of the Issuer's current status list, from the #status-list service of its DID."""
+    """Address of the Issuer's current status list, from the #status-list service of its DID."""
     service = status_list_service(document)
     uri = service.get("serviceEndpoint") if service else None
     if not isinstance(uri, str):
         raise ValueError("O DID do Emissor não referencia uma lista de status.")
-    cid_from_uri(uri)
+    parse(uri)
     return uri
 
 
 def verifier_policy_uri(document):
     for service in document.get("service", []):
         if isinstance(service, dict) and service.get("type") == VERIFIER_POLICY_SERVICE:
-            return service["serviceEndpoint"]
+            uri = service.get("serviceEndpoint", "")
+            parse(uri)
+            return uri
     raise ValueError("O DID do Verificador não referencia uma política.")
 
 
@@ -168,7 +175,7 @@ def build_did_document(ctx, role):
     document = {
         "@context": list(DID_CONTEXT), "id": identifier,
         "verificationMethod": [{
-            "id": identifier + SIGNING_KEY, "type": "Multikey", "controller": identifier,
+            "id": SIGNING_KEY, "type": "Multikey", "controller": identifier,
             "publicKeyMultibase": multikey(xrpl_public_key(ctx.wallet(role).public_key), ED25519_PUB),
         }],
         "authentication": [SIGNING_KEY], "assertionMethod": [SIGNING_KEY],
@@ -176,7 +183,7 @@ def build_did_document(ctx, role):
     if role in HOLDER_ROLES:
         public = bytes(ctx.encryption_key(role).public_key)
         document["verificationMethod"].append({
-            "id": identifier + ENCRYPTION_KEY, "type": "Multikey", "controller": identifier,
+            "id": ENCRYPTION_KEY, "type": "Multikey", "controller": identifier,
             "publicKeyMultibase": multikey(public, X25519_PUB),
         })
         document["keyAgreement"] = [ENCRYPTION_KEY]
@@ -184,23 +191,23 @@ def build_did_document(ctx, role):
         uri = ctx.state.read().get("methodology_uri")
         if not uri:
             raise ValueError("Publique a metodologia antes de gerar o DID do Emissor.")
-        document["service"] = [{"id": identifier + "#metodologia", "type": METHODOLOGY_SERVICE,
+        document["service"] = [{"id": "#metodologia", "type": METHODOLOGY_SERVICE,
                                 "serviceEndpoint": uri}]
         status_uri = ctx.state.read().get("status_list_uri")
         if status_uri:
-            document["service"].append({"id": identifier + STATUS_LIST_FRAGMENT, "type": STATUS_LIST_SERVICE,
+            document["service"].append({"id": STATUS_LIST_FRAGMENT, "type": STATUS_LIST_SERVICE,
                                         "serviceEndpoint": status_uri})
     if role == "verificador":
         uri = ctx.state.read().get("verifier_policy_uri")
         if not uri:
             raise ValueError("Publique a política antes de gerar o DID do Verificador.")
-        document["service"] = [{"id": identifier + VERIFIER_POLICY_FRAGMENT, "type": VERIFIER_POLICY_SERVICE,
+        document["service"] = [{"id": VERIFIER_POLICY_FRAGMENT, "type": VERIFIER_POLICY_SERVICE,
                                 "serviceEndpoint": uri}]
     return document
 
 
-def ipfs(ctx):
-    return getattr(ctx, "ipfs", None) or IPFS()
+def documents(ctx):
+    return getattr(ctx, "documents", None) or Documents(lambda role: role_directory(ctx, role) / FOLDER)
 
 
 def role_directory(ctx, role):
@@ -226,17 +233,17 @@ def generate_did(ctx, role, values):
 
 
 def upload_did(ctx, role, values):
-    """Publish the DID document; with no file, it is generated from this role's account."""
+    """Publish the DID document on the ledger (DIDSet DIDDocument); with no file, it is generated from this role's account."""
     if values.get("did_document"):
         document = document_json(values["did_document"])
         if role == "emissor_de_credenciais":
             state = ctx.state.read()
             for service in document.get("service", []):
-                if isinstance(service, dict) and service.get("serviceEndpoint") == "ipfs://CID_METODOLOGIA":
+                if isinstance(service, dict) and service.get("serviceEndpoint") == METHODOLOGY_PLACEHOLDER:
                     service["serviceEndpoint"] = state.get("methodology_uri", "")
-                if isinstance(service, dict) and service.get("serviceEndpoint") == "ipfs://CID_STATUS_LIST":
+                if isinstance(service, dict) and service.get("serviceEndpoint") == STATUS_LIST_PLACEHOLDER:
                     if not state.get("status_list_uri"):
-                        raise ValueError("Publique a lista de status antes de usar ipfs://CID_STATUS_LIST no DID.")
+                        raise ValueError(f"Publique a lista de status antes de usar {STATUS_LIST_PLACEHOLDER} no DID.")
                     service["serviceEndpoint"] = state["status_list_uri"]
     else:
         document = build_did_document(ctx, role)
@@ -244,27 +251,17 @@ def upload_did(ctx, role, values):
     if role in HOLDER_ROLES and ctx.has_encryption_key(role):
         if verification_key(document, "keyAgreement")["key"] != bytes(ctx.encryption_key(role).public_key):
             raise ValueError("A chave keyAgreement deve corresponder à chave de cifragem configurada no .env.")
-    cid = ipfs(ctx).add_json(document)
+    content = encode(document)
+    if len(content) > MAX_DID_DOCUMENT_BYTES:
+        raise ValueError(f"O documento DID tem {len(content)} bytes e excede o limite de {MAX_DID_DOCUMENT_BYTES} "
+                         "bytes do campo DIDDocument.")
+    # The empty URI removes the pointer a DID published before the document moved to the ledger.
+    sent = ctx.send(role, {"TransactionType": "DIDSet", "DIDDocument": content.hex().upper(), "URI": ""})
     identifier = document["id"]
     state = ctx.state.read().get("did_documents", {})
-    state[role] = {"id": identifier, "cid": cid, "uri": "ipfs://" + cid}
+    state[role] = {"id": identifier, "bytes": len(content), "hash": sent["hash"]}
     ctx.state.update(did_documents=state)
-    return {"did": identifier, "cid": cid, "uri": "ipfs://" + cid, "document": document}
-
-
-def did_set(ctx, role, values):
-    transaction = {"TransactionType": "DIDSet"}
-    for name, field in (("data", "Data"), ("did_document_text", "DIDDocument"), ("uri", "URI")):
-        text = values.get(name, "")
-        if text:
-            if len(text.encode()) > 256:
-                raise ValueError(f"{field} excede 256 bytes antes da codificação hexadecimal.")
-            if field == "URI":
-                cid_from_uri(text)
-            transaction[field] = text.encode().hex().upper()
-    if len(transaction) == 1:
-        raise ValueError("Preencha ao menos Data, DIDDocument ou URI. Prefira URI = ipfs://<CID>.")
-    return ctx.send(role, transaction)
+    return {**sent, "did": identifier, "bytes": len(content), "document": document}
 
 
 def resolve(ctx, account):
@@ -275,12 +272,12 @@ def resolve(ctx, account):
     if node.get("LedgerEntryType") != "DID" or node.get("Account") != account:
         raise ValueError("Objeto DID inválido para esta conta.")
     try:
-        uri = bytes.fromhex(node["URI"]).decode()
-    except (ValueError, KeyError, UnicodeError) as exc:
-        raise ValueError("O DID precisa de URI IPFS válida.") from exc
-    document = ipfs(ctx).get_json(uri)
+        content = bytes.fromhex(node["DIDDocument"])
+    except (ValueError, KeyError) as exc:
+        raise ValueError("O objeto DID desta conta não traz o documento no ledger (DIDDocument).") from exc
+    document = document_json(content.decode("utf-8", errors="replace"))
     check_did_document(document, account)
-    return {"did": document["id"], "uri": uri, "document": document,
+    return {"did": document["id"], "bytes": len(content), "document": document,
             "ledger_hash": result.get("ledger_hash"), "index": index}
 
 
@@ -303,16 +300,16 @@ def upload_methodology(ctx, role, values):
     content = values.get("methodology_document") or methodology.CATALOG_FILE.read_text(encoding="utf-8")
     document = document_json(content)
     public_document(document)
-    cid, rules = methodology.publish(ipfs(ctx), document)
-    ctx.state.update(methodology_uri="ipfs://" + cid, methodology_rules=rules)
-    return {"cid": cid, "uri": "ipfs://" + cid, "rules": {kind: item["uri"] for kind, item in rules.items()}}
+    uri, rules = methodology.publish(documents(ctx), role, document)
+    ctx.state.update(methodology_uri=uri, methodology_rules=rules)
+    return {"uri": uri, "rules": {kind: item["uri"] for kind, item in rules.items()}}
 
 
 def consult_issuer(ctx, role, values):
     account = values.get("issuer") or ctx.address("emissor_de_credenciais")
     result = resolve(ctx, account)
     uri = methodology_uri(result["document"])
-    methodology = ipfs(ctx).get_json(uri)
+    methodology = documents(ctx).fetch(uri)
     public_document(methodology)
     result["methodology"] = {"uri": uri, "document": methodology}
     result["downloads"] = [save_download(ctx, role, account + ".did.json", result["document"]),
@@ -326,7 +323,7 @@ def publish_status_list(ctx, role, values):
     return status_list.publish_status_list(ctx, role, values)
 
 
-OPERATIONS = {"generate_did": generate_did, "upload_did": upload_did, "did_set": did_set,
+OPERATIONS = {"generate_did": generate_did, "upload_did": upload_did,
               "consult_did": consult_did, "download_did": download_did,
               "upload_methodology": upload_methodology, "consult_issuer": consult_issuer,
               "publish_status_list": publish_status_list}

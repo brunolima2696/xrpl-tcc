@@ -13,7 +13,11 @@ navegador.
 | `emissor-de-credenciais` | `emissor_de_credenciais` | `obs:5005` (observador) | `127.0.0.1:8084` | pedidos de credencial |
 | `verificador` | `verificador` | `obs:5005` (observador) | `127.0.0.1:8085` | desafios e VPs para atestação |
 
-Todos usam o IPFS `http://ipfs:5001` da rede Docker externa `pistis-network_pistis` (ver `../network`).
+Cada serviço publica os próprios documentos públicos (metodologia, lista de status, política, recibos)
+em `https://<papel>.${PISTIS_PUBLIC_DOMAIN}/poc-pistis/documentos/<digest>`, sem token, e lê os dos outros
+papéis pela porta interna (`PISTIS_PEER_<PAPEL>_URL`). O endereço termina no `digestMultibase` (SHA-256)
+do conteúdo: quem lê confere o hash e recusa o documento se ele não bater. Os DIDs ficam inteiros no
+ledger, no campo `DIDDocument` (até 1024 bytes com o `PistisLending`).
 
 ## O que cruza papéis
 

@@ -1,6 +1,6 @@
 """Offline checks of the Verifier: attestation receipts, verify_and_attest, sync and the Loan Broker link.
 
-No ledger and no IPFS: an in-memory IPFS, DIDs built from the role wallets and a fake ledger that keeps
+No ledger: documents in a temporary folder, DIDs built from the role wallets and a fake ledger that keeps
 the Credentials created and deleted by the transactions the roles send.
 Run: PYTHONPATH=. python -m unittest discover -s tests/unit -t .
 """
@@ -17,10 +17,11 @@ from uuid import uuid4
 
 from xrpl.wallet import Wallet
 
-from src.pistis.application import attestations, credentials, dids, methodology, presentations, status_list
+from src.pistis.application import attestations, credentials, dids, presentations, status_list
 from src.pistis.application.common import Context, text_hex
 from src.pistis.application.verificador import operations as verifier
 from src.pistis.infrastructure.document_crypto import ProofError, parse_datetime, sign_document
+from src.pistis.infrastructure.documents import Documents
 from src.pistis.infrastructure.ledger import LedgerError
 from src.pistis.infrastructure.storage.json_store import JsonStore
 
@@ -42,22 +43,6 @@ def environment():
 
 def stamp(delta):
     return (datetime.now(timezone.utc) + delta).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-class FakeIPFS:
-    def __init__(self):
-        self.documents = {}
-
-    def add_json(self, document):
-        cid = "bafy" + "a" * 50 + str(len(self.documents)).zfill(4)
-        self.documents[cid] = copy.deepcopy(document)
-        return cid
-
-    def get_json(self, uri):
-        cid = uri.removeprefix("ipfs://")
-        if cid not in self.documents:
-            raise ValueError("Não foi possível ler um documento JSON do IPFS configurado (IPFS_API).")
-        return copy.deepcopy(self.documents[cid])
 
 
 class FakeLedger:
@@ -116,11 +101,9 @@ class AttestationCase(unittest.TestCase):
                            pending=JsonStore(root / "pending.json"), rules_file=root / "rules.json",
                            log_root=root, policy_file=self.policy, role=None, peers=mock.Mock())
         self.ctx.role = None
-        self.ctx.ipfs = FakeIPFS()
+        self.ctx.documents = Documents(lambda role: root / role / "documentos", remote=False)
         self.ctx.send = self.ledger.send
-        catalog = json.loads(methodology.CATALOG_FILE.read_text(encoding="utf-8"))
-        cid, rules = methodology.publish(self.ctx.ipfs, catalog)
-        self.ctx.state.update(methodology_uri="ipfs://" + cid, methodology_rules=rules)
+        dids.upload_methodology(self.ctx, "emissor_de_credenciais", {})
         self.published_policy = verifier.publish_policy(self.ctx, {})
         self.documents = {WALLETS[role].address: dids.build_did_document(self.ctx, role) for role in WALLETS}
         self.patches = [
@@ -143,7 +126,7 @@ class AttestationCase(unittest.TestCase):
     def did(self, role):
         return dids.did_id(WALLETS[role].address)
 
-    def make_vc(self, role="tomador", limit="800", term=180, index=0, valid_until=True):
+    def make_vc(self, role="tomador", limit="800", term=180, index=0, valid_until=True, rules=True):
         issuer = self.did("emissor_de_credenciais")
         credit = role == "tomador"
         vc = {"@context": ["https://www.w3.org/ns/credentials/v2"], "id": "urn:uuid:" + str(uuid4()),
@@ -156,13 +139,18 @@ class AttestationCase(unittest.TestCase):
         if credit:
             vc["credentialSubject"].update(riskClass="A", recommendedLimit={"value": limit, "currency": "XRP"},
                                            maxTermDays=term)
+            if rules:
+                published = self.ctx.state.read()["methodology_rules"][CREDIT]
+                cited = rules if isinstance(rules, dict) else {}
+                vc["relatedResource"] = [{"id": cited.get("id", published["uri"]), "mediaType": "application/json",
+                                          "digestMultibase": cited.get("digestMultibase", published["digestMultibase"])}]
         return sign_document(vc, WALLETS["emissor_de_credenciais"], issuer + "#key-1", "assertionMethod")
 
     def present(self, vc, role="tomador", verifier_role="verificador"):
-        record = {"id": vc["id"], "uri": "ipfs://bafy" + "v" * 50}
+        record = {"id": vc["id"]}
         if verifier_role == "loan_broker":
             presentations.issue_challenge(self.ctx, {})
-        with mock.patch.object(credentials, "holder_vc", return_value=(record, record["uri"], vc)):
+        with mock.patch.object(credentials, "holder_vc", return_value=(record, vc)):
             return presentations.present_credential(self.ctx, role, {}, verifier=verifier_role)
 
     def attest(self, vc, role="tomador"):
@@ -178,7 +166,7 @@ class ReceiptTest(AttestationCase):
         super().setUp()
         self.vc = self.make_vc()
         self.receipt = attestations.build_receipt(self.ctx, self.vc, self.did("tomador"), CREDIT, self.vc["validUntil"])
-        self.uri = "ipfs://" + self.ctx.ipfs.add_json(self.receipt)
+        self.uri = self.ctx.documents.publish("verificador", self.receipt)["url"]
 
     def verify(self, uri=None, vc=None, attester="verificador"):
         return attestations.verify_receipt(self.ctx, uri or self.uri, vc or self.vc, self.did("tomador"), CREDIT,
@@ -208,7 +196,7 @@ class ReceiptTest(AttestationCase):
         tampered = copy.deepcopy(self.receipt)
         tampered["credentialSubject"]["verifiedCredential"]["digest"] = "0" * 64
         with self.assertRaisesRegex(ProofError, "Prova do recibo"):
-            self.verify(uri="ipfs://" + self.ctx.ipfs.add_json(tampered))
+            self.verify(uri=self.ctx.documents.publish("verificador", tampered)["url"])
 
     def test_wrong_attester(self):
         with self.assertRaisesRegex(ProofError, "emissor da Credential"):
@@ -216,7 +204,7 @@ class ReceiptTest(AttestationCase):
         forged = sign_document(self.receipt, WALLETS["emissor_de_credenciais"], self.did("verificador") + "#key-1",
                                "assertionMethod")
         with self.assertRaisesRegex(ProofError, "Prova do recibo"):
-            self.verify(uri="ipfs://" + self.ctx.ipfs.add_json(forged))
+            self.verify(uri=self.ctx.documents.publish("verificador", forged)["url"])
 
 
 class VerifyAndAttestTest(AttestationCase):
@@ -259,6 +247,13 @@ class VerifyAndAttestTest(AttestationCase):
 
     def test_limit_above_methodology_ceiling(self):
         self.refused(self.make_vc(limit="1200"), "teto de 1000 XRP")
+
+    def test_vc_must_cite_the_published_rules(self):
+        other = self.ctx.state.read()["methodology_rules"]["PISTIS:CREDIT-ELIG:C:v1"]
+        self.refused(self.make_vc(rules=False), "relatedResource")
+        self.refused(self.make_vc(rules={"id": other["uri"], "digestMultibase": other["digestMultibase"]}),
+                     "relatedResource")
+        self.refused(self.make_vc(rules={"digestMultibase": other["digestMultibase"]}), "relatedResource")
 
     def test_idempotent(self):
         vc = self.make_vc()
@@ -310,8 +305,8 @@ class SyncTest(AttestationCase):
         self.assertEqual(self.attestations()[0]["status"], "revoked")
         self.assertEqual(self.ledger.credentials, {})
 
-    def test_ipfs_error_does_not_revoke(self):
-        with mock.patch.object(status_list, "check_entry", side_effect=ValueError("IPFS indisponível")):
+    def test_unreachable_document_does_not_revoke(self):
+        with mock.patch.object(status_list, "check_entry", side_effect=ValueError("Documento indisponível")):
             summary = verifier.sync_attestations(self.ctx, {})
         self.assertEqual((summary["checked"], summary["revoked"], len(summary["errors"])), (1, [], 1))
         self.assertEqual(self.ledger.types(), ["CredentialCreate"])
@@ -384,7 +379,7 @@ class VerifierPolicyTest(AttestationCase):
         document = self.documents[WALLETS["verificador"].address]
         uri = dids.verifier_policy_uri(document)
         self.assertEqual(uri, self.published_policy["uri"])
-        self.assertEqual(self.ctx.ipfs.get_json(uri), json.loads(self.policy.read_text(encoding="utf-8")))
+        self.assertEqual(self.ctx.documents.fetch(uri), json.loads(self.policy.read_text(encoding="utf-8")))
 
     def test_did_requires_published_policy(self):
         state = self.ctx.state.read()

@@ -3,6 +3,7 @@
 The interface lives in the pistis-frontend repository and calls this API from the browser:
 GET  /poc-pistis/api/context?role=<slug>
 POST /poc-pistis/api/<slug>/<operation>   (JSON object with string values)
+GET  /poc-pistis/documentos/<digest>      (public documents of the role, no token; also on the peer port)
 Browsers are answered only from the origins in PISTIS_CORS_ORIGINS. When PISTIS_API_TOKEN is set,
 every API call also requires `Authorization: Bearer <PISTIS_API_TOKEN>`; unset, the API is open.
 """
@@ -17,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
+from src.pistis.infrastructure import documents
 from src.pistis.infrastructure.config import settings
 from src.pistis.infrastructure.ledger import LedgerError
 from src.pistis.infrastructure.peers import PEER_PREFIX, ROLE_HEADER, TOKEN_HEADER
@@ -100,10 +102,13 @@ class PistisHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        path = urlsplit(self.path).path
+        if path.startswith(documents.PATH_PREFIX):
+            self.document_response(path[len(documents.PATH_PREFIX):])
+            return
         if getattr(self.server, "peer", False):
             self.peer_request("GET")
             return
-        path = urlsplit(self.path).path
         if path == PREFIX + "/health":
             self.json_response({"status": "ok", "role": settings.ROLE})
             return
@@ -211,6 +216,27 @@ class PistisHandler(BaseHTTPRequestHandler):
             self.json_response({"error": "Falha interna no serviço."}, 500)
         finally:
             api.LOCK.release()
+
+    def document_response(self, value):
+        """A published document, byte for byte: its address carries the SHA-256 of this content."""
+        roles = (settings.ROLE,) if settings.ROLE else settings.SERVICE_ROLES
+        try:
+            content = documents.served(settings.DATA_DIR, roles, value)
+        except ValueError as exc:
+            self.json_response({"error": str(exc)}, 400)
+            return
+        if content is None:
+            self.json_response({"error": "Documento não encontrado."}, 404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(content)
 
     def json_response(self, value, status=200):
         body = json.dumps(value, ensure_ascii=False).encode("utf-8")

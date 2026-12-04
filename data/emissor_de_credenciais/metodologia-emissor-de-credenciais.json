@@ -4,7 +4,7 @@
   "emissor": {
     "nome": "Emissor de Credenciais Pistis (PoC)"
   },
-  "descricao": "Catálogo de tipos emitidos por papel. Cada CID referencia as regras de emissão do tipo (regras/*.json): critérios, evidências, verificação, parâmetros, conteúdo da VC, privacidade, revogação e renovação. Os critérios são ilustrativos na PoC; a análise de crédito permanece fora do escopo.",
+  "descricao": "Catálogo de tipos emitidos por papel. Cada endereço (uri, com o digestMultibase do conteúdo) referencia as regras de emissão do tipo (regras/*.json): critérios, evidências, verificação, parâmetros, conteúdo da VC, privacidade, revogação e renovação. Os critérios são ilustrativos na PoC; a análise de crédito permanece fora do escopo.",
   "roles": [
     {
       "role": "depositante",
@@ -13,7 +13,7 @@
         {
           "credentialType": "PISTIS:DEPOSITOR:v1",
           "descricao": "Elegibilidade de Depositante",
-          "cid": "CID_REGRAS_DEPOSITANTE_V1"
+          "uri": "URL_REGRAS_DEPOSITANTE_V1"
         }
       ]
     },
@@ -24,17 +24,17 @@
         {
           "credentialType": "PISTIS:CREDIT-ELIG:A:v1",
           "descricao": "Elegibilidade de crédito — classe A",
-          "cid": "CID_REGRAS_CREDIT_ELIG_A_V1"
+          "uri": "URL_REGRAS_CREDIT_ELIG_A_V1"
         },
         {
           "credentialType": "PISTIS:CREDIT-ELIG:B:v1",
           "descricao": "Elegibilidade de crédito — classe B",
-          "cid": "CID_REGRAS_CREDIT_ELIG_B_V1"
+          "uri": "URL_REGRAS_CREDIT_ELIG_B_V1"
         },
         {
           "credentialType": "PISTIS:CREDIT-ELIG:C:v1",
           "descricao": "Elegibilidade de crédito — classe C",
-          "cid": "CID_REGRAS_CREDIT_ELIG_C_V1"
+          "uri": "URL_REGRAS_CREDIT_ELIG_C_V1"
         }
       ]
     }

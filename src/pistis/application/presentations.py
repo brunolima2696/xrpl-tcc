@@ -161,7 +161,7 @@ def present_credential(ctx, role, values, verifier="loan_broker"):
     if role not in HOLDERS[checked_verifier(verifier)]:
         raise ValueError(f"O {VERIFIERS[verifier]} não recebe apresentações deste papel.")
     holder = did_id(ctx.address(role))
-    record, uri, vc = credentials.holder_vc(ctx, role, values)
+    record, vc = credentials.holder_vc(ctx, role, values)
     exchange = request_challenge(ctx, holder, verifier) if not values.get("challenge") else {
         "challenge": values["challenge"], "domain": values.get("domain") or verifier_domain(ctx, verifier)}
     vp = {"@context": list(VP_CONTEXT), "id": "urn:uuid:" + str(uuid4()),
@@ -170,7 +170,7 @@ def present_credential(ctx, role, values, verifier="loan_broker"):
                        challenge=exchange["challenge"], domain=exchange["domain"])
     presentation_id = deliver_presentation(ctx, vp, verifier)
     return {"result": "delivered", "verifier": verifier, "presentation_id": presentation_id, "holder": holder,
-            "challenge": exchange["challenge"], "domain": exchange["domain"], "vc_uri": uri,
+            "challenge": exchange["challenge"], "domain": exchange["domain"],
             "vc_id": vc.get("id"), "vp_hash": hashlib.sha256(jcs(vp)).hexdigest()}
 
 

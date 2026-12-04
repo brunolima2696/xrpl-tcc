@@ -7,7 +7,6 @@
 ![xrpl-py](https://img.shields.io/badge/xrpl--py-5.0.0-23292F?style=for-the-badge)
 ![GNU Make](https://img.shields.io/badge/GNU_Make-build_tool-6D00CC?style=for-the-badge&logo=gnu)
 ![XRP Ledger](https://img.shields.io/badge/XRP_Ledger-PistisLending-23292F?style=for-the-badge&logo=xrp)
-![IPFS Kubo](https://img.shields.io/badge/IPFS_Kubo-0.40.1-65C2CB?style=for-the-badge&logo=ipfs)
 ![Status](https://img.shields.io/badge/Status-PoC_local-yellow?style=for-the-badge)
 
 </div>
@@ -16,9 +15,9 @@ Implementação local da Prova de Conceito (PoC) do Pistis.
 
 Protótipo com Vault privado e políticas independentes para Depositantes e Tomadores. A extensão `PistisLending` associa `BorrowerDomainID` ao Vault, valida o credenciamento do Tomador em `LoanSet` e registra `CredentialIssuer` e `CredentialType` no Loan. 
 
-DIDs (`did:xrpl:777:<conta>`) identificam os participantes e referenciam seus documentos públicos no IPFS. O Emissor de Credenciais avalia e emite só a VC de resultado, assinada com Data Integrity `eddsa-jcs-2022` (W3C, Ed25519), cifrada para a chave X25519 do titular, publicada no IPFS e entregue ao titular; ele não envia transações de credencial. Cada VC traz um `credentialStatus` na lista de revogação do Emissor (W3C Bitstring Status List), publicada no IPFS e apontada pelo DID do Emissor no ledger: revogar a VC atualiza o DID (`DIDSet`).
+DIDs (`did:xrpl:777:<conta>`) identificam os participantes, e o documento DID fica inteiro no ledger, no campo `DIDDocument` do objeto DID (até 1024 bytes com o `PistisLending`; 256 no protocolo original). Os documentos maiores (metodologia, lista de status, política do Verificador, recibos) ficam com quem os publica, em `https://<papel>.<domínio>/poc-pistis/documentos/<digest>`: o endereço termina no `digestMultibase` (SHA-256) do conteúdo e é ancorado no ledger, no DID ou na `Credential`. O Emissor de Credenciais avalia e emite só a VC de resultado, assinada com Data Integrity `eddsa-jcs-2022` (W3C, Ed25519), cifrada para a chave X25519 do titular e entregue diretamente a ele, sem publicação; ele não envia transações de credencial. A VC cita as regras aplicadas em `relatedResource`, com o `digestMultibase` delas. Cada VC traz um `credentialStatus` na lista de revogação do Emissor (W3C Bitstring Status List), apontada pelo DID do Emissor no ledger: revogar a VC atualiza o DID (`DIDSet`).
 
-O Verificador recebe a VC numa VP, confere as provas, o status, a própria política (pares Emissor–tipo aceitos) e os tetos da metodologia do Emissor e, então, emite a `Credential` XLS-70. A `URI` dessa `Credential` aponta para um recibo de atestação assinado pelo Verificador, com o `id` e o hash da VC verificada. Os Permissioned Domains listam o Verificador como emissor on-chain. Antes de propor o `LoanSet`, o Loan Broker exige do Tomador uma VP assinada sobre um desafio próprio e confere as provas, o status da VC, a `Credential` do Verificador no domínio do Vault e se o recibo atesta exatamente a VC apresentada. A avaliação de crédito em si é fictícia na PoC.
+O Verificador recebe a VC numa VP, confere as provas, o status, a própria política (pares Emissor–tipo aceitos), se as regras citadas pela VC são as do catálogo do Emissor e os tetos delas e, então, emite a `Credential` XLS-70. A `URI` dessa `Credential` aponta para um recibo de atestação assinado pelo Verificador, com o `id` e o hash da VC verificada. Os Permissioned Domains listam o Verificador como emissor on-chain. Antes de propor o `LoanSet`, o Loan Broker exige do Tomador uma VP assinada sobre um desafio próprio e confere as provas, o status da VC, a `Credential` do Verificador no domínio do Vault e se o recibo atesta exatamente a VC apresentada. A avaliação de crédito em si é fictícia na PoC.
 
 A aplicação organiza cinco papéis: Loan Broker, Depositante, Tomador, Emissor de Credenciais e Verificador. Pedidos de credencial, VCs, VPs e propostas circulam fora do ledger; atestação, aceite, depósitos e empréstimos são processados pelo ledger.
 
@@ -41,11 +40,9 @@ A aplicação organiza cinco papéis: Loan Broker, Depositante, Tomador, Emissor
 
 ```text
 xrpl-tcc/
-├── docker/                        # Execução de XRPL e IPFS por imagens prontas
-│   ├── compose.yaml               # Nó XRPL, avanço dos ledgers e Kubo local
+├── docker/                        # Execução do XRPL por imagem pronta
+│   ├── compose.yaml               # Nó XRPL e avanço dos ledgers
 │   ├── xrpld.cfg                  # Portas, persistência e amendments locais
-│   └── ipfs-init.sh               # Configuração local do Kubo
-├── ipfs/                          # Utilitários de upload/download de documentos JSON
 ├── data/                          # Arquivos de estado, logs, DIDs, VCs e VPs
 ├── src/
 │   ├── pistis/
@@ -84,7 +81,6 @@ xrpl-tcc/
 |---|---|
 | [xrpl-module](https://github.com/brunolima2696/xrpl-module) | Fork do `rippled` com a extensão `PistisLending` |
 | [Python 3.13](https://www.python.org/) | Execução da aplicação e dos testes da PoC. |
-| [IPFS Kubo](https://github.com/ipfs/kubo) | Armazenamento local de documentos, executado via Docker. |
 
 As versões das bibliotecas Python estão fixadas em [requirements.txt](requirements.txt). A API usa o servidor HTTP da biblioteca padrão; `requests` realiza as chamadas JSON-RPC e `python-dotenv` carrega o `.env`.
 
@@ -159,7 +155,7 @@ O Makefile chama `scripts/project.py`, que organiza as operações Python e Dock
 make up
 ```
 
-Com o Docker em execução, `make up` inicia XRPL e IPFS e aguarda os serviços ficarem saudáveis. Imagens ausentes são baixadas: XRPL do GHCR e Kubo do Docker Hub. Imagens já disponíveis são reutilizadas. Não há compilação local. `make status` mostra também containers parados.
+Com o Docker em execução, `make up` inicia o XRPL e aguarda os serviços ficarem saudáveis. A imagem ausente é baixada do GHCR. Imagens já disponíveis são reutilizadas. Não há compilação local. `make status` mostra também containers parados.
 
 Para apenas baixar a imagem antecipadamente, sem iniciar serviços, use `make pull`.
 
@@ -167,7 +163,6 @@ Para apenas baixar a imagem antecipadamente, sem iniciar serviços, use `make pu
 |---|---|
 | `xrpld-local` | Executa o nó standalone com a extensão Pistis |
 | `xrpld-ledger-closer` | Fecha os ledgers automaticamente, permitindo validar as transações |
-| `pistis-ipfs` | Kubo v0.40.1 offline, para documentos públicos e VCs de resultado cifradas |
 
 Confira o nó:
 
@@ -176,7 +171,7 @@ docker exec xrpld-local /usr/local/bin/xrpld \
   server_info --conf=/etc/xrpld/xrpld.cfg
 ```
 
-Aguarde o estado `full` e os três serviços em execução. A seção `[features]` de `docker/xrpld.cfg` inclui `DID`, `PistisLending` e suas dependências. O entrypoint já está incluído na imagem; não é necessário um Dockerfile local.
+Aguarde o estado `full` e os dois serviços em execução. A seção `[features]` de `docker/xrpld.cfg` inclui `DID`, `PistisLending` e suas dependências. O entrypoint já está incluído na imagem; não é necessário um Dockerfile local.
 
 
 | Serviço | Endereço |
@@ -184,7 +179,7 @@ Aguarde o estado `full` e os três serviços em execução. A seção `[features
 | JSON-RPC público local | `http://127.0.0.1:5005` |
 | JSON-RPC administrativo | `127.0.0.1:5006`, somente dentro do container |
 | API Pistis | `http://localhost:8080/poc-pistis/api/`, com `PISTIS_API_PORT=8080` |
-| API IPFS local | `http://127.0.0.1:5001`; não exposta na rede local |
+| Documentos públicos | `http://localhost:8080/poc-pistis/documentos/<digest>`, sem token; o endereço publicado usa `https://<papel>.${PISTIS_PUBLIC_DOMAIN}` |
 
 ## 2. Preparar e financiar as contas
 
@@ -212,7 +207,7 @@ Para rodar um serviço por papel, cada um só com a própria chave e trocando me
 
 Os volumes nomeados `xrpl-local_xrpld-data` e `xrpl-local_xrpld-logs` preservam o ledger e os logs do nó entre execuções. `make stop` e `make down` mantêm esses volumes.
 
-O volume `xrpl-local_ipfs-data` preserva documentos e pins do Kubo. Ele opera offline, sem gateway público ou serviços externos; um CID ausente precisa ser publicado neste nó. `IPFS_API` configura a conexão da aplicação, não a porta publicada no Compose.
+Os documentos públicos de cada papel ficam em `data/<papel>/documentos/<digest>.json`. Num processo único, a leitura de um documento de outro papel vai direto a essa pasta; só um documento ausente é baixado do endereço público, e o hash é conferido nos dois casos.
 
 
 | Arquivo | Conteúdo |
@@ -221,7 +216,8 @@ O volume `xrpl-local_ipfs-data` preserva documentos e pins do Kubo. Ele opera of
 | `data/proposals.jsonl` | Propostas abertas, aceitas e descartadas |
 | `data/emissor_de_credenciais/pending.jsonl` | Pedidos de credencial e situação da emissão |
 | `data/emissor_de_credenciais/issued.jsonl` | VCs emitidas pelo Emissor, com o índice na lista de status e a situação (ativa ou revogada) |
-| `data/<titular>/vcs.jsonl` | VCs entregues pelo Emissor ao Depositante ou ao Tomador (URI do envelope cifrado, tipo e validade) |
+| `data/<titular>/vcs.jsonl` | VCs entregues pelo Emissor ao Depositante ou ao Tomador (envelope cifrado, tipo e validade) |
+| `data/<papel>/documentos/<digest>.json` | Documentos públicos do papel, servidos em `/poc-pistis/documentos/<digest>` |
 | `data/verificador/politica.json` | Pares (Emissor, `CredentialType`) aceitos pelo Verificador, conforme `VERIFICADOR_POLICY_PATH` |
 | `data/verificador/challenges.jsonl`, `presentations.jsonl`, `verifications.jsonl` | Desafios, VPs recebidas dos titulares e resultado de cada verificação do Verificador |
 | `data/verificador/attestations.jsonl` | Atestações: titular, tipo, VC, recibo, hash do `CredentialCreate` e situação (ativa, substituída, revogada, expirada) |
@@ -231,7 +227,7 @@ O volume `xrpl-local_ipfs-data` preserva documentos e pins do Kubo. Ele opera of
 | `data/loan_broker/challenges.jsonl` | Desafios emitidos pelo Loan Broker (uso único, validade curta) |
 | `data/loan_broker/presentations.jsonl` | VPs recebidas do Tomador |
 | `data/loan_broker/verifications.jsonl` | Resultado de cada verificação (subscrição): conta, Emissor da VC, Verificador atestante, recibo, classe de risco, limite, prazo, horário e hash da VP |
-| `data/<papel>/download/*.json` | Cópias locais de DIDs, metodologias e VPs, baixados via IPFS conforme o papel |
+| `data/<papel>/download/*.json` | Cópias locais de DIDs, metodologias e VPs, conforme o papel |
 | `tests/data/state.json` | IDs dos scripts standalone, conforme `STATE_TEST_FILE_PATH` |
 | `tests/data/proposals.jsonl` | Propostas `LoanSet` parcialmente assinadas pelos scripts (ao lado de `STATE_TEST_FILE_PATH`) |
 | `tests/data/emissor_de_credenciais/pending.jsonl` | Pedidos independentes dos scripts standalone |
@@ -256,7 +252,7 @@ A interface fica no repositório [pistis-frontend](https://github.com/brunolima2
 
 | Papel | Operação | Função |
 |---|---|---|
-| `emissor-de-credenciais` | `publish_status_list` | Publica a lista de status no IPFS; se o DID já existe, republica-o e envia `DIDSet` |
+| `emissor-de-credenciais` | `publish_status_list` | Publica a lista de status; se o DID já existe, republica-o no ledger (`DIDSet`) |
 | `emissor-de-credenciais` | `issue_credential` | Emite a VC (com `credentialStatus`) e a entrega ao titular, sem transação; a reemissão para o mesmo titular e tipo revoga a VC anterior |
 | `emissor-de-credenciais` | `revoke_credential` | Liga o bit da VC (`vc_id`, ou papel, tipo e conta) e atualiza o DID |
 | `emissor-de-credenciais` | `consult_credentials` | VCs emitidas para um papel, com a situação de cada uma |
@@ -298,25 +294,21 @@ source .venv/Scripts/activate
 source .venv/bin/activate
 ```
 
-Após o funding, publique e registre os documentos. Os scripts `upload_did` geram o DID a partir da conta (`DID_FILE = None`); o do Emissor referencia a metodologia e a lista de status publicadas antes. A publicação da metodologia sobe primeiro as regras de emissão de cada tipo (`data/emissor_de_credenciais/regras/`) e grava os CIDs delas no catálogo; o DID aponta para o catálogo e para a lista de status (serviço `#status-list`). O DID do Verificador publica a chave que assina os recibos de atestação e aponta para a política publicada antes (serviço `#politica`):
+Após o funding, publique e registre os documentos. Os scripts `upload_did` geram o DID a partir da conta (`DID_FILE = None`); o do Emissor referencia a metodologia e a lista de status publicadas antes. A publicação da metodologia sobe primeiro as regras de emissão de cada tipo (`data/emissor_de_credenciais/regras/`) e grava no catálogo o endereço e o `digestMultibase` de cada uma; o DID aponta para o catálogo e para a lista de status (serviço `#status-list`). O DID do Verificador publica a chave que assina os recibos de atestação e aponta para a política publicada antes (serviço `#politica`):
 
 ```bash
 python -m tests.emissor_de_credenciais.upload_methodology
 python -m tests.emissor_de_credenciais.publish_status_list
 python -m tests.emissor_de_credenciais.upload_did
-python -m tests.emissor_de_credenciais.did_set
 python -m tests.verificador.publish_policy
 python -m tests.verificador.upload_did
-python -m tests.verificador.did_set
 python -m tests.depositante.upload_did
-python -m tests.depositante.did_set
 python -m tests.tomador.upload_did
-python -m tests.tomador.did_set
 python -m tests.depositante.consult_issuer
 python -m tests.tomador.consult_issuer
 ```
 
-Cada pasta também possui `consult_did`; `loan_broker` oferece `upload_did` e `did_set` opcionais. Depois configure os objetos; os domínios usam os pares de `LOAN_BROKER_TEST_RULES_PATH`, que devem listar o Verificador:
+Cada pasta também possui `consult_did`; `loan_broker` oferece `upload_did` opcional. `upload_did` grava o documento no ledger (`DIDSet` com `DIDDocument`) e remove o `URI` de um DID antigo. Depois configure os objetos; os domínios usam os pares de `LOAN_BROKER_TEST_RULES_PATH`, que devem listar o Verificador:
 
 ```bash
 python -m tests.loan_broker.create_depositor_domain
@@ -334,7 +326,7 @@ python -m tests.tomador.request_credential
 python -m tests.emissor_de_credenciais.list_requests
 ```
 
-Em `tests/emissor_de_credenciais/issue_credential.py`, defina `ROLE = "depositante"` (ou informe `REQUEST_ID`). A expiração, o limite recomendado e o prazo máximo valem, por padrão, os tetos do tipo na metodologia publicada (classe A: 1.000 XRP, 360 dias, validade de 90 dias; B: 500 XRP, 180 dias, 60 dias; C: 100 XRP, 90 dias, 30 dias; Depositante: validade de 180 dias) e não podem excedê-los. A classe de risco é sempre a do `CredentialType`. A emissão não gera transação: a VC cifrada vai para o IPFS e para o registro do titular (`list_vcs`). O titular a apresenta ao Verificador, que a atesta no ledger, e aceita a `Credential`:
+Em `tests/emissor_de_credenciais/issue_credential.py`, defina `ROLE = "depositante"` (ou informe `REQUEST_ID`). A expiração, o limite recomendado e o prazo máximo valem, por padrão, os tetos do tipo na metodologia publicada (classe A: 1.000 XRP, 360 dias, validade de 90 dias; B: 500 XRP, 180 dias, 60 dias; C: 100 XRP, 90 dias, 30 dias; Depositante: validade de 180 dias) e não podem excedê-los. A classe de risco é sempre a do `CredentialType`. A emissão não gera transação: a VC cifrada vai direto para o registro do titular (`list_vcs`), sem publicação. O titular a apresenta ao Verificador, que a atesta no ledger, e aceita a `Credential`:
 
 ```bash
 python -m tests.emissor_de_credenciais.issue_credential
@@ -409,7 +401,7 @@ python -m unittest discover -s tests/unit -t .
 
 ## 2. Fluxo ponta a ponta do Verificador
 
-`tests/fluxo/verificador.py` percorre o modelo inteiro no nó local, chamando as operações da API (`src.pistis.web.api.execute`). Com o nó e o IPFS no ar, na raiz do projeto (Git Bash):
+`tests/fluxo/verificador.py` percorre o modelo inteiro no nó local, chamando as operações da API (`src.pistis.web.api.execute`). Com o nó no ar, na raiz do projeto (Git Bash):
 
 ```bash
 PYTHONPATH=. .venv/Scripts/python.exe -m tests.fluxo.verificador
@@ -442,13 +434,13 @@ Encerre a API com `Ctrl+C` antes de limpar o ambiente. Os comandos abaixo atuam 
 | `make stop` | Apenas **para** os containers. Preserva containers, volumes, imagem e arquivos locais. |
 | `make down` | **Remove** containers e redes; preserva volumes, imagem e arquivos locais. |
 | `make reset` | **Remove** containers, volumes e dados locais de execução. Preserva a imagem e exige confirmação `RESET`. |
-| `make purge` | Executa o **reset** e **também remove** as referências das imagens XRPL e Kubo. Exige confirmação `PURGE`. |
+| `make purge` | Executa o **reset** e **também remove** a referência da imagem XRPL. Exige confirmação `PURGE`. |
 
 Após `stop` ou `down`, use `make up` para retomar a chain com o mesmo ledger e `make run` para iniciar a API. Não é necessário financiar novamente contas que mantêm saldo.
 
 `reset` e `purge` apagam os estados da aplicação e dos testes, os pedidos de credencial, as propostas, as transações parcialmente assinadas e os logs locais, incluindo os acessos HTTP. Respeitam os caminhos configurados no `.env` e preservam `.env`, `rules.json`, `.venv` e código-fonte. **Não há backup dos dados removidos.** Após a limpeza, execute `make up`, `make fund` e refaça a configuração pela API (ou pelo front).
 
-A limpeza também remove o volume IPFS, os anexos de VP e os downloads JSON nas pastas de cada papel, tanto da API quanto dos testes. Preserva os documentos de exemplo em `data/` e suas cópias `.test.json` em `tests/data/`. Cópias salvas fora do projeto pelo navegador não são removidas.
+A limpeza também remove os documentos públicos publicados, os anexos de VP e os downloads JSON nas pastas de cada papel, tanto da API quanto dos testes. Preserva os documentos de exemplo em `data/` e suas cópias `.test.json` em `tests/data/`. Cópias salvas fora do projeto pelo navegador não são removidas.
 
 
 [⬆ Voltar ao topo](#topo)

@@ -1,26 +1,19 @@
-"""Issuer methodology: publication with real CIDs and the class ceilings applied at issuance.
+"""Issuer methodology: publication at addresses that carry the digest, and the class ceilings applied at issuance.
 
 Run: PYTHONPATH=. python -m unittest discover -s tests/unit -t .
 """
 
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from src.pistis.application import methodology
 from src.pistis.application.emissor_de_credenciais.operations import assessment
+from src.pistis.infrastructure.documents import Documents, parse
 
 TYPE_B = "PISTIS:CREDIT-ELIG:B:v1"
-
-
-class FakeIPFS:
-    def __init__(self):
-        self.documents = {}
-
-    def add_json(self, document):
-        cid = "bafy" + str(len(self.documents)).rjust(40, "0")
-        self.documents[cid] = json.loads(json.dumps(document))
-        return cid
 
 
 class FakeState:
@@ -50,14 +43,21 @@ class MethodologyTest(unittest.TestCase):
         self.assertEqual(limits, sorted(limits, reverse=True))
         self.assertEqual([p["prazoMaximoDias"] for p in ceilings], [360, 180, 90])
 
-    def test_publish_replaces_placeholders_with_real_cids(self):
-        ipfs = FakeIPFS()
-        catalog_cid, published = methodology.publish(ipfs, catalog())
-        stored = ipfs.documents[catalog_cid]
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.documents = Documents(lambda role: Path(self.directory.name) / role, remote=False)
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_publish_replaces_placeholders_with_addresses(self):
+        catalog_url, published = methodology.publish(self.documents, "emissor_de_credenciais", catalog())
+        stored = self.documents.fetch(catalog_url)
         for entry in methodology.catalog_types(stored):
-            self.assertIn(entry["cid"], ipfs.documents)
-            self.assertEqual(ipfs.documents[entry["cid"]]["credentialType"], entry["credentialType"])
-            self.assertEqual(entry["uri"], "ipfs://" + entry["cid"])
+            self.assertNotIn("cid", entry)
+            self.assertEqual(parse(entry["uri"]), ("emissor_de_credenciais", entry["digestMultibase"]))
+            self.assertEqual(self.documents.fetch(entry["uri"])["credentialType"], entry["credentialType"])
+            self.assertEqual(published[entry["credentialType"]]["uri"], entry["uri"])
         self.assertEqual(published[TYPE_B]["parametros"]["prazoMaximoDias"], 180)
         self.assertEqual(stored["emissor"]["nome"], "Emissor de Credenciais Pistis (PoC)")
 
@@ -65,11 +65,11 @@ class MethodologyTest(unittest.TestCase):
         document = catalog()
         document["roles"][1]["credenciais"].append({"credentialType": "PISTIS:CREDIT-ELIG:Z:v1"})
         with self.assertRaisesRegex(ValueError, "Não há regras"):
-            methodology.publish(FakeIPFS(), document)
+            methodology.publish(self.documents, "emissor_de_credenciais", document)
 
     def test_parameters_prefer_published_state(self):
-        ctx = mock.Mock(state=FakeState({"methodology_rules": {TYPE_B: {"uri": "ipfs://x", "parametros": {"validadeDias": 1}}}}))
-        self.assertEqual(methodology.parameters(ctx, TYPE_B)["uri"], "ipfs://x")
+        ctx = mock.Mock(state=FakeState({"methodology_rules": {TYPE_B: {"uri": "https://x", "parametros": {"validadeDias": 1}}}}))
+        self.assertEqual(methodology.parameters(ctx, TYPE_B)["uri"], "https://x")
         ctx = mock.Mock(state=FakeState())
         self.assertEqual(methodology.parameters(ctx, TYPE_B)["parametros"]["validadeDias"], 60)
         with self.assertRaisesRegex(ValueError, "não define"):

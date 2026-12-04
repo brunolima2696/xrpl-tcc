@@ -1,9 +1,8 @@
-"""Offline checks of the W3C Bitstring Status List used for VC revocation (no ledger, no IPFS).
+"""Offline checks of the W3C Bitstring Status List used for VC revocation (no ledger; documents in a temporary folder).
 
 Run: PYTHONPATH=. python -m unittest discover -s tests/unit -t .
 """
 
-import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,27 +12,15 @@ from xrpl.wallet import Wallet
 
 from src.pistis.application import dids, status_list
 from src.pistis.infrastructure.document_crypto import ProofError, multikey, sign_document, xrpl_public_key
+from src.pistis.infrastructure.documents import Documents
 from src.pistis.infrastructure.ledger import LedgerError
 from src.pistis.infrastructure.storage.json_store import JsonStore
-
-
-class FakeIPFS:
-    def __init__(self):
-        self.documents = {}
-
-    def add_json(self, document):
-        cid = "bafy" + "a" * 50 + str(len(self.documents)).zfill(4)
-        self.documents[cid] = copy.deepcopy(document)
-        return cid
-
-    def get_json(self, uri):
-        return copy.deepcopy(self.documents[uri.removeprefix("ipfs://")])
 
 
 class FakeContext:
     def __init__(self, directory, wallet):
         self.state = JsonStore(Path(directory) / "state.json")
-        self.ipfs = FakeIPFS()
+        self.documents = Documents(lambda role: Path(directory) / role, remote=False)
         self._wallet = wallet
 
     def address(self, role):
@@ -47,14 +34,14 @@ def did_document(wallet, status_uri=None):
     identifier = dids.did_id(wallet.address)
     document = {
         "@context": list(dids.DID_CONTEXT), "id": identifier,
-        "verificationMethod": [{"id": identifier + "#key-1", "type": "Multikey", "controller": identifier,
+        "verificationMethod": [{"id": "#key-1", "type": "Multikey", "controller": identifier,
                                 "publicKeyMultibase": multikey(xrpl_public_key(wallet.public_key))}],
         "authentication": ["#key-1"], "assertionMethod": ["#key-1"],
-        "service": [{"id": identifier + "#metodologia", "type": dids.METHODOLOGY_SERVICE,
-                     "serviceEndpoint": "ipfs://bafy" + "m" * 50}],
+        "service": [{"id": "#metodologia", "type": dids.METHODOLOGY_SERVICE,
+                     "serviceEndpoint": "https://emissor-de-credenciais.example/poc-pistis/documentos/z"}],
     }
     if status_uri:
-        document["service"].append({"id": identifier + "#status-list", "type": dids.STATUS_LIST_SERVICE,
+        document["service"].append({"id": "#status-list", "type": dids.STATUS_LIST_SERVICE,
                                     "serviceEndpoint": status_uri})
     return document
 
@@ -131,10 +118,10 @@ class StateTest(unittest.TestCase):
         did = dids.did_id(self.wallet.address)
         current = {"id": did, "service": [{"id": did + "#extra", "type": "Custom", "serviceEndpoint": "https://x"},
                                           {"id": did + "#status-list", "type": dids.STATUS_LIST_SERVICE,
-                                           "serviceEndpoint": "ipfs://old"}]}
-        updated = status_list._with_status_service(current, "ipfs://new")
-        self.assertEqual([s["serviceEndpoint"] for s in updated["service"]], ["https://x", "ipfs://new"])
-        self.assertEqual(current["service"][1]["serviceEndpoint"], "ipfs://old")  # the input is not changed
+                                           "serviceEndpoint": "https://old"}]}
+        updated = status_list._with_status_service(current, "https://new")
+        self.assertEqual([s["serviceEndpoint"] for s in updated["service"]], ["https://x", "https://new"])
+        self.assertEqual(current["service"][1]["serviceEndpoint"], "https://old")  # the input is not changed
 
 
 class CheckTest(unittest.TestCase):
@@ -170,16 +157,22 @@ class CheckTest(unittest.TestCase):
         self.check(document=did_document(self.wallet, self.uri))
 
     def test_tampered_proof(self):
-        cid = self.uri.removeprefix("ipfs://")
-        self.ctx.ipfs.documents[cid]["credentialSubject"]["encodedList"] = status_list.encode(
-            b"\xff" * (status_list.SIZE // 8))
+        tampered = self.ctx.documents.fetch(self.uri)
+        tampered["credentialSubject"]["encodedList"] = status_list.encode(b"\xff" * (status_list.SIZE // 8))
+        uri = self.ctx.documents.publish(status_list.ISSUER, tampered)["url"]
         with self.assertRaises(ProofError):
+            self.check(document=did_document(self.wallet, uri))
+
+    def test_altered_bytes_are_refused(self):
+        path = self.ctx.documents.path(status_list.ISSUER, self.uri.rsplit("/", 1)[1])
+        path.write_bytes(path.read_bytes().replace(b'"revocation"', b'"suspension"'))
+        with self.assertRaisesRegex(ValueError, "não confere com o hash"):
             self.check()
 
     def test_list_signed_by_other_key(self):
         other = Wallet.create()
-        forged = sign_document(self.ctx.ipfs.get_json(self.uri), other, self.did + "#key-1", "assertionMethod")
-        uri = "ipfs://" + self.ctx.ipfs.add_json(forged)
+        forged = sign_document(self.ctx.documents.fetch(self.uri), other, self.did + "#key-1", "assertionMethod")
+        uri = self.ctx.documents.publish(status_list.ISSUER, forged)["url"]
         with self.assertRaises(ProofError):
             self.check(document=did_document(self.wallet, uri))
 

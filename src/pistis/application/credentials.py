@@ -1,6 +1,7 @@
 """Credential requests, the holder's received VCs and ledger-backed credential/Vault queries.
 
-The Issuer delivers each VC (encrypted, on IPFS) to the holder's local register data/<role>/vcs.jsonl;
+The Issuer delivers each VC, encrypted for the holder and never published, to the holder's local register
+data/<role>/vcs.jsonl;
 the on-ledger Credential is created by the Verifier after it checks the VC.
 """
 
@@ -10,13 +11,12 @@ from uuid import UUID, uuid4
 from xrpl.core.addresscodec import is_valid_classic_address
 
 from src.pistis.application.common import text_hex
-from src.pistis.application.dids import did_id, document_json, ipfs, role_directory, save_download
-from src.pistis.infrastructure.document_crypto import decrypt_vc, utc_now
-from src.pistis.infrastructure.ipfs import cid_from_uri
+from src.pistis.application.dids import did_id, document_json, role_directory, save_download
+from src.pistis.infrastructure.document_crypto import ENVELOPE_TYPE, decrypt_vc, utc_now
 from src.pistis.infrastructure.storage.json_store import JsonLinesStore, JsonStore
 
 HOLDERS = ("depositante", "tomador")
-VC_FIELDS = ("id", "uri", "issuer", "subject", "subject_role", "credential_type", "valid_until", "request_id")
+VC_FIELDS = ("id", "envelope", "issuer", "subject", "subject_role", "credential_type", "valid_until", "request_id")
 
 
 def check_verifier_accepts(ctx, issuer, kind):
@@ -58,7 +58,7 @@ def register_request(ctx, role, subject, issuer, kind, vp):
               "subject_role": role, "subject": subject, "issuer": issuer,
               "credential_type": kind, "status": "pending", "vp_attached": vp is not None}
     if vp is not None:
-        # Private local inbox, never uploaded to IPFS or copied to operation logs.
+        # Private local inbox, never published or copied to operation logs.
         JsonStore(role_directory(ctx, "emissor_de_credenciais") / "upload" / (record["id"] + ".vp.json")).write(vp)
     ctx.requests.append(record)
     return record
@@ -176,9 +176,11 @@ def store_vc(ctx, role, record):
     if not isinstance(record, dict):
         raise ValueError("Registro de VC inválido.")
     vc_uuid(record.get("id"))
-    if not isinstance(record.get("uri"), str) or not record["uri"].startswith("ipfs://"):
-        raise ValueError("A URI da VC deve ser ipfs://<CID>.")
-    cid_from_uri(record["uri"])
+    envelope = record.get("envelope")
+    if (not isinstance(envelope, dict) or envelope.get("type") != ENVELOPE_TYPE
+            or not isinstance(envelope.get("recipient"), str)
+            or not envelope["recipient"].startswith(did_id(ctx.address(role)) + "#")):
+        raise ValueError("A VC entregue deve vir cifrada para a chave keyAgreement deste titular.")
     if record.get("subject_role") != role or record.get("subject") != ctx.address(role):
         raise ValueError("A VC entregue pertence a outro titular.")
     if not isinstance(record.get("issuer"), str) or not is_valid_classic_address(record["issuer"]):
@@ -212,8 +214,13 @@ def receive_vc(ctx, sender, payload):
     return {"result": "stored", "id": stored["id"]}
 
 
+def summary(record):
+    """A received VC without its encrypted content, for listings."""
+    return {key: value for key, value in record.items() if key != "envelope"}
+
+
 def list_vcs(ctx, role):
-    return {"vcs": list(reversed(received_vcs(ctx, role)))}
+    return {"vcs": [summary(record) for record in reversed(received_vcs(ctx, role))]}
 
 
 def selected_vc(ctx, role, values):
@@ -232,28 +239,28 @@ def selected_vc(ctx, role, values):
 
 
 def credential_envelope(ctx, role, values):
-    """Encrypted VC of one of this holder's received VCs (its IPFS URI comes from the local register)."""
+    """Encrypted VC of one of this holder's received VCs, kept in the local register."""
     record = selected_vc(ctx, role, values)
-    envelope = ipfs(ctx).get_json(record["uri"])
-    recipient = envelope.get("recipient")
-    if (envelope.get("type") != "PistisEncryptedVC" or not isinstance(recipient, str)
+    envelope = record.get("envelope")
+    recipient = envelope.get("recipient") if isinstance(envelope, dict) else None
+    if (not isinstance(envelope, dict) or envelope.get("type") != ENVELOPE_TYPE or not isinstance(recipient, str)
             or not recipient.startswith(did_id(ctx.address(role)) + "#")):
-        raise ValueError("O envelope cifrado não corresponde a este titular.")
-    return record, record["uri"], envelope
+        raise ValueError("O envelope cifrado não corresponde a este titular. Peça a credencial novamente ao Emissor.")
+    return record, envelope
 
 
 def holder_vc(ctx, role, values):
-    record, uri, envelope = credential_envelope(ctx, role, values)
+    record, envelope = credential_envelope(ctx, role, values)
     vc = decrypt_vc(envelope, ctx.encryption_key(role))
     if vc.get("credentialSubject", {}).get("id") != did_id(ctx.address(role)):
         raise ValueError("A VC decifrada não pertence a este titular.")
     if vc.get("id") != record["id"]:
         raise ValueError("A VC decifrada não corresponde ao registro recebido do Emissor.")
-    return record, uri, vc
+    return record, vc
 
 
 def download_vc(ctx, role, values):
-    record, _, envelope = credential_envelope(ctx, role, values)
+    record, envelope = credential_envelope(ctx, role, values)
     return save_download(ctx, role, vc_uuid(record["id"]).hex + ".vc.encrypted.json", envelope)
 
 

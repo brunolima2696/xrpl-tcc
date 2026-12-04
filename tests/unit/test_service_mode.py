@@ -1,4 +1,4 @@
-"""Offline checks of the service mode: key isolation, peer routing, proposal mirroring and IPFS hosts.
+"""Offline checks of the service mode: key isolation, peer routing, and proposal mirroring.
 
 Run: PYTHONPATH=. python -m unittest discover -s tests/unit -t .
 """
@@ -16,7 +16,6 @@ from xrpl.wallet import Wallet
 from src.pistis.application import proposals
 from src.pistis.application.dids import did_id
 from src.pistis.application.common import Context
-from src.pistis.infrastructure.ipfs import IPFS
 from src.pistis.infrastructure.storage.json_store import JsonStore
 from src.pistis.web import peer
 from src.xrpl.extensions.codec.pistis import register_pistis_fields
@@ -136,14 +135,6 @@ class ServiceModeTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "EMISSOR_DE_CREDENCIAIS_ADDRESS"):
                 peer.execute("POST", "issued-credentials", "emissor_de_credenciais",
                              {"issuer": VERIFIER.address}, self.ctx)
-
-    def test_ipfs_hosts(self):
-        IPFS("http://127.0.0.1:5001")
-        IPFS("http://ipfs:5001", allowed_hosts=["localhost", "127.0.0.1", "ipfs"])
-        with self.assertRaisesRegex(ValueError, "credenciais"):
-            IPFS("http://user:pw@ipfs:5001", allowed_hosts=["ipfs"])
-        with self.assertRaisesRegex(ValueError, "PISTIS_IPFS_ALLOWED_HOSTS"):
-            IPFS("http://other:5001", allowed_hosts=["localhost", "127.0.0.1", "ipfs"])
 
 
 if __name__ == "__main__":

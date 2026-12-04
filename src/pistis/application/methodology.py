@@ -1,8 +1,9 @@
 """Issuer methodology: the catalog of credential types and the issuance rules of each type.
 
-The catalog is published on IPFS together with one rules document per type; the catalog carries
-the real CID of each rules document, and the Issuer's DID points to the catalog. Issuance takes
-its defaults and ceilings (limit, term, validity) from the rules of the published type.
+The Issuer publishes the catalog and one rules document per type at addresses that carry their
+SHA-256 (documents.py); the catalog carries the address and digest of each rules document, and the
+Issuer's DID points to the catalog. Issuance takes its defaults and ceilings (limit, term, validity)
+from the rules of the published type, and the VC cites those rules in relatedResource.
 """
 
 import json
@@ -32,19 +33,21 @@ def catalog_types(catalog):
         raise ValueError("Catálogo inválido: use roles[].credenciais[] com credentialType.") from None
 
 
-def publish(ipfs, catalog, rules=None):
-    """Publish each type's rules, then the catalog with their CIDs. Returns (catalog_cid, per_type)."""
+def publish(documents, role, catalog, rules=None):
+    """Publish each type's rules, then the catalog with their addresses. Returns (catalog_url, per_type)."""
     rules = bundled_rules() if rules is None else rules
     published = {}
     for entry in catalog_types(catalog):
         kind = entry.get("credentialType")
         if kind not in rules:
             raise ValueError(f"Não há regras de emissão para {kind} em data/emissor_de_credenciais/regras.")
-        cid = ipfs.add_json(rules[kind])
-        entry["cid"] = cid
-        entry["uri"] = "ipfs://" + cid
-        published[kind] = {"uri": "ipfs://" + cid, "parametros": rules[kind].get("parametros", {})}
-    return ipfs.add_json(catalog), published
+        address = documents.publish(role, rules[kind])
+        entry.pop("cid", None)
+        entry["uri"] = address["url"]
+        entry["digestMultibase"] = address["digestMultibase"]
+        published[kind] = {"uri": address["url"], "digestMultibase": address["digestMultibase"],
+                           "parametros": rules[kind].get("parametros", {})}
+    return documents.publish(role, catalog)["url"], published
 
 
 def parameters(ctx, credential_type):
@@ -55,7 +58,7 @@ def parameters(ctx, credential_type):
     rules = bundled_rules()
     if credential_type not in rules:
         raise ValueError(f"A metodologia não define o tipo {credential_type}.")
-    return {"uri": "", "parametros": rules[credential_type].get("parametros", {})}
+    return {"uri": "", "digestMultibase": "", "parametros": rules[credential_type].get("parametros", {})}
 
 
 def ripple_now():

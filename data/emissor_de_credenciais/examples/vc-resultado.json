@@ -3,36 +3,49 @@
     "https://www.w3.org/ns/credentials/v2",
     "https://pistis.example/credentials/v1"
   ],
+  "credentialStatus": {
+    "id": "did:xrpl:777:rK1YCUxGK1moadSMHY6c9r547EHo4ECBKV#status-list-0",
+    "statusListCredential": "did:xrpl:777:rK1YCUxGK1moadSMHY6c9r547EHo4ECBKV#status-list",
+    "statusListIndex": "0",
+    "statusPurpose": "revocation",
+    "type": "BitstringStatusListEntry"
+  },
   "credentialSubject": {
-    "assessmentDate": "2026-11-30",
+    "assessmentDate": "2026-12-03",
     "credentialType": "PISTIS:CREDIT-ELIG:B:v1",
-    "id": "did:xrpl:777:rs1L4f2Eu8rfhwvT4NczJAmXnxDKCkvVwk",
-    "maxTermDays": 360,
-    "methodology": "ipfs://bafkreifuyqj2equzn4gzywwdyxqxgf4xkwwiti2gr2iai7pstasrxejis4",
+    "id": "did:xrpl:777:rfSNb8MT3Wg1TxwpCfRF1FpN3T4umMsENL",
+    "maxTermDays": 180,
     "recommendedLimit": {
       "currency": "XRP",
       "value": "500"
     },
     "riskClass": "B"
   },
-  "id": "urn:uuid:48c84dce-3112-4473-840b-92691a5c05a8",
-  "issuer": "did:xrpl:777:r4MjPAkEhUgujgEjBbLVWcRWucqUCo7HT9",
+  "id": "urn:uuid:16e574eb-6e99-45be-b6bb-c9b989d14a8b",
+  "issuer": "did:xrpl:777:rK1YCUxGK1moadSMHY6c9r547EHo4ECBKV",
   "proof": {
     "@context": [
       "https://www.w3.org/ns/credentials/v2",
       "https://pistis.example/credentials/v1"
     ],
-    "created": "2026-11-30T21:15:15Z",
+    "created": "2026-12-04T02:42:25Z",
     "cryptosuite": "eddsa-jcs-2022",
     "proofPurpose": "assertionMethod",
-    "proofValue": "zJ9UaPdDs5AeuLhKgeKkcaBAur7VPQn7qEyFgJAh9QFnohCK8fQ3h8KpvAGLGbtoDyRVeP8GDKfKHZHgDnrhboNP",
+    "proofValue": "z31JsjsBK1Xhiu14JMhU3NqtBtCquGaZyxpjWQWybzSZYEHPtyEjHWz8XApLqzo7QMqg7YqammCDtL3zQFU1PP9L9",
     "type": "DataIntegrityProof",
-    "verificationMethod": "did:xrpl:777:r4MjPAkEhUgujgEjBbLVWcRWucqUCo7HT9#key-1"
+    "verificationMethod": "did:xrpl:777:rK1YCUxGK1moadSMHY6c9r547EHo4ECBKV#key-1"
   },
+  "relatedResource": [
+    {
+      "digestMultibase": "zQmccLYJ9EkEx15hTu7DjCJFMRfgzULvJAjaCrvsiPBhgvJ",
+      "id": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmccLYJ9EkEx15hTu7DjCJFMRfgzULvJAjaCrvsiPBhgvJ",
+      "mediaType": "application/json"
+    }
+  ],
   "type": [
     "VerifiableCredential",
     "PistisCreditEligibilityCredential"
   ],
-  "validFrom": "2026-11-30T21:15:15Z",
-  "validUntil": "2027-05-29T21:15:14Z"
+  "validFrom": "2026-12-04T02:42:25Z",
+  "validUntil": "2027-02-02T02:42:25Z"
 }

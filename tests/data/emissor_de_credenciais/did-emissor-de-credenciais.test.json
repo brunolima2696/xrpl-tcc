@@ -6,7 +6,7 @@
   "id": "did:xrpl:777:r4MjPAkEhUgujgEjBbLVWcRWucqUCo7HT9",
   "verificationMethod": [
     {
-      "id": "did:xrpl:777:r4MjPAkEhUgujgEjBbLVWcRWucqUCo7HT9#key-1",
+      "id": "#key-1",
       "type": "Multikey",
       "controller": "did:xrpl:777:r4MjPAkEhUgujgEjBbLVWcRWucqUCo7HT9",
       "publicKeyMultibase": "z6Mkt7MANeQBBYLYJvpuCeGXtiPiJm3q5k8J7RKVUCff1qFh"
@@ -20,9 +20,9 @@
   ],
   "service": [
     {
-      "id": "did:xrpl:777:r4MjPAkEhUgujgEjBbLVWcRWucqUCo7HT9#metodologia",
+      "id": "#metodologia",
       "type": "urn:pistis:service:methodology",
-      "serviceEndpoint": "ipfs://CID_METODOLOGIA"
+      "serviceEndpoint": "URL_METODOLOGIA"
     }
   ]
 }

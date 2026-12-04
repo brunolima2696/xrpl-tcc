@@ -47,8 +47,6 @@ def run(role, operation, values):
     app_role = ROLES[role]
     with operation_log(PROJECT_DIR / "tests" / "data" / role / "logfile.jsonl", role, operation, "tests"):
         if operation in dids.OPERATIONS:
-            if operation == "did_set" and not any(values.get(k) for k in ("data", "uri", "did_document_text")):
-                values["uri"] = ctx.state.read().get("did_documents", {}).get(app_role, {}).get("uri", "")
             result = dids.OPERATIONS[operation](ctx, app_role, values)
         elif operation == "request_credential":
             result = credentials.request_credential(ctx, app_role, values)
