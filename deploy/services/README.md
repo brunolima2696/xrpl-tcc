@@ -63,17 +63,24 @@ máquina, só o nome muda.
 ```
 merge no main ─▶ CI (.github/workflows/services-image.yml): testes + imagem no GHCR
                      ghcr.io/brunolima2696/pistis-services:main
-quem quiser publicar ─▶ deploy.sh na vps: git pull --ff-only + docker compose pull + up -d
+                 ─▶ job deploy: ssh na vps, que roda deploy.sh: git pull --ff-only + compose pull + up -d
 ```
 
-O deploy é manual: a demo só muda quando alguém roda o script. Espere o CI terminar e rode:
+O deploy é automático depois de cada imagem nova do `main`. O job usa a chave do secret `VPS_SSH_KEY`
+(environment `producao`), que no `authorized_keys` da vps só executa o `deploy.sh`:
+
+```
+command="/home/tiago/xrpl-tcc/deploy/services/deploy.sh",restrict ssh-ed25519 AAAA… github-deploy-pistis
+```
+
+Para rodar à mão, por exemplo depois de mudar um `env/<papel>.env`:
 
 ```bash
 ssh vps ~/xrpl-tcc/deploy/services/deploy.sh
 ```
 
-O script só recria os containers cuja imagem ou configuração mudou; sem mudança, não faz nada. O CI
-não tem acesso à vps e nenhum segredo vai para o GitHub. Para fixar uma versão, ponha
+O script só recria os containers cuja imagem ou configuração mudou; sem mudança, não faz nada. Uma
+mudança que exige passo manual (segredo novo, nginx, `certbot`) precisa ser feita na vps antes do merge. Para fixar uma versão, ponha
 `PISTIS_IMAGE_TAG=sha-<commit>` no `.env` de `deploy/services`.
 
 ## Instalar na vps (uma vez)

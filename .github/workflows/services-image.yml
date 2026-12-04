@@ -1,7 +1,7 @@
 name: Imagem dos serviços
 
 # Publica ghcr.io/brunolima2696/pistis-services com as tags `main` e `sha-<commit>`.
-# A vps passa a usar a imagem nova quando alguém roda deploy/services/deploy.sh.
+# Depois do build, o job deploy roda deploy/services/deploy.sh na vps.
 on:
   push:
     branches: [main]
@@ -57,3 +57,21 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    # A chave do secret VPS_SSH_KEY (environment `producao`) só executa deploy.sh: o authorized_keys da
+    # vps a restringe com command="…/deploy.sh",restrict.
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - name: Atualizar os serviços na vps
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          echo "76.13.164.141 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILBdgNQQEPrknHyXx/4wcz2qQeAhxDaXWogedQV1BasW" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes tiago@76.13.164.141
