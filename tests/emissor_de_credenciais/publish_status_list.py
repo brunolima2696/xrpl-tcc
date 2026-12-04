@@ -2,7 +2,7 @@ from tests.utils.did import run
 
 
 def main():
-    # Publishes the Issuer's Bitstring Status List on IPFS; with the DID already on the ledger, republishes it (DIDSet).
+    # Publishes the Issuer's Bitstring Status List; with the DID already on the ledger, republishes it (DIDSet).
     run("emissor_de_credenciais", "publish_status_list", {})
 
 

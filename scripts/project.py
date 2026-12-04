@@ -86,8 +86,8 @@ def runtime_files(root, environment):
                         or not directory.resolve().is_relative_to((parent / role).resolve())):
                     raise ValueError(f"Limpeza recusada: diretório redirecionado: {directory}")
                 candidates.extend(directory.glob("*.json"))
-    candidates.extend((root / "ipfs/logs").glob("*.jsonl"))
-    candidates.extend((root / "ipfs/downloads").glob("*.json"))
+    for parent, roles in ((root / "data", APP_ROLES), (root / "tests/data", TEST_ROLES)):
+        candidates.extend(file for role in roles for file in (parent / role / "documentos").glob("*.json"))
     candidates.extend(root / "data" / role / "logfile.jsonl" for role in APP_ROLES)
     candidates.extend(root / "tests/data" / role / "logfile.jsonl" for role in TEST_ROLES)
     files = set()

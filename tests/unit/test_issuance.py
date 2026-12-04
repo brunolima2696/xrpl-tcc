@@ -1,9 +1,8 @@
-"""Offline checks of VC issuance by the Issuer and the holder's register of received VCs (no ledger, no IPFS).
+"""Offline checks of VC issuance by the Issuer and the holder's register of received VCs (no ledger; documents in a temporary folder).
 
 Run: PYTHONPATH=. python -m unittest discover -s tests/unit -t .
 """
 
-import copy
 import json
 import os
 import tempfile
@@ -19,6 +18,7 @@ from src.pistis.application import credentials, dids, status_list
 from src.pistis.application.common import Context
 from src.pistis.application.emissor_de_credenciais import operations as issuer_ops
 from src.pistis.infrastructure.document_crypto import verify_document
+from src.pistis.infrastructure.documents import Documents
 from src.pistis.infrastructure.storage.json_store import JsonLinesStore, JsonStore
 
 WALLETS = {role: Wallet.create(CryptoAlgorithm.ED25519) for role in
@@ -37,19 +37,6 @@ def environment():
     for role, key in ENCRYPTION.items():
         values[role.upper() + "_ENCRYPTION_KEY"] = bytes(key).hex()
     return mock.patch.dict(os.environ, values)
-
-
-class FakeIPFS:
-    def __init__(self):
-        self.documents = {}
-
-    def add_json(self, document):
-        cid = "bafy" + str(len(self.documents)).rjust(50, "0")
-        self.documents[cid] = copy.deepcopy(document)
-        return cid
-
-    def get_json(self, uri):
-        return copy.deepcopy(self.documents[uri.removeprefix("ipfs://")])
 
 
 class FakeLedger:
@@ -71,7 +58,7 @@ class IssuanceTest(unittest.TestCase):
                            pending=JsonStore(root / "pending.json"), rules_file=root / "rules.json",
                            log_root=root, policy_file=root / "politica.json")
         self.ctx.role, self.ctx.peers = None, None  # single process, whatever PISTIS_ROLE says
-        self.ctx.ipfs = FakeIPFS()
+        self.ctx.documents = Documents(lambda role: root / role / "documentos", remote=False)
         verifier, issuer = WALLETS["verificador"].address, WALLETS["emissor_de_credenciais"].address
         (root / "rules.json").write_text(json.dumps({
             "depositante": {"issuers": [{"address": verifier, "credentialTypes": [DEPOSITOR_TYPE]}]},
@@ -80,7 +67,7 @@ class IssuanceTest(unittest.TestCase):
         (root / "politica.json").write_text(json.dumps({"version": 1, "accepted": [
             {"issuer": issuer, "credentialTypes": [DEPOSITOR_TYPE, CREDIT_TYPE, OTHER_CREDIT_TYPE]}]}),
             encoding="utf-8")
-        self.ctx.state.update(methodology_uri="ipfs://bafy" + "m" * 50)
+        dids.upload_methodology(self.ctx, "emissor_de_credenciais", {})
         self.patches = [mock.patch.object(status_list, "_current_did", return_value=None),
                         mock.patch.object(issuer_ops, "resolve", side_effect=self.resolve)]
         for patch in self.patches:
@@ -113,15 +100,21 @@ class IssuanceTest(unittest.TestCase):
         self.assertEqual(result["result"], "issued")
         self.assertEqual(result["revoked_previous"], [])
         self.ledger.send.assert_not_called()
-        record, uri, vc = credentials.holder_vc(self.ctx, "tomador", {})
+        record, vc = credentials.holder_vc(self.ctx, "tomador", {})
         issuer_did = self.documents[self.ctx.address("emissor_de_credenciais")]
-        self.assertEqual(uri, result["vc_uri"])
         self.assertEqual(vc["id"], result["vc_id"])
+        rules = self.ctx.state.read()["methodology_rules"][CREDIT_TYPE]
+        self.assertEqual(vc["relatedResource"], [{"id": rules["uri"], "mediaType": "application/json",
+                                                  "digestMultibase": rules["digestMultibase"]}])
+        self.assertEqual(self.ctx.documents.fetch(rules["uri"])["credentialType"], CREDIT_TYPE)
         self.assertEqual(vc["credentialStatus"], status_list.entry(issuer_did["id"], result["status_index"]))
         verify_document(vc, issuer_did["id"], dids.relation_keys(issuer_did, "assertionMethod"), "assertionMethod")
         self.assertEqual(vc["credentialSubject"]["recommendedLimit"]["value"], "100")
-        envelope = self.ctx.ipfs.get_json(result["vc_uri"])
+        envelope = record["envelope"]
         self.assertEqual(envelope["type"], "PistisEncryptedVC")
+        self.assertNotIn("envelope", credentials.list_vcs(self.ctx, "tomador")["vcs"][0])
+        published = Path(self.tmp.name) / "emissor_de_credenciais" / "documentos"
+        self.assertNotIn(envelope["ciphertext"], "".join(f.read_text() for f in published.glob("*.json")))
         self.assertNotIn("recommendedLimit", json.dumps(envelope))
         self.assertEqual(record["issuer"], self.ctx.address("emissor_de_credenciais"))
         self.assertEqual(record["credential_type"], CREDIT_TYPE)  # first type of the role in rules.json
@@ -155,7 +148,7 @@ class IssuanceTest(unittest.TestCase):
         self.assertEqual(records[deposit["vc_id"]]["status"], "active")
         self.ledger.send.assert_not_called()
         # The holder keeps both VCs; the latest of the type is the one selected by default.
-        self.assertEqual(credentials.holder_vc(self.ctx, "tomador", {"credential_type": CREDIT_TYPE})[2]["id"],
+        self.assertEqual(credentials.holder_vc(self.ctx, "tomador", {"credential_type": CREDIT_TYPE})[1]["id"],
                          second["vc_id"])
 
     def test_revoke_by_vc_id_and_by_role(self):
@@ -181,9 +174,9 @@ class IssuanceTest(unittest.TestCase):
             credentials.holder_vc(self.ctx, "tomador", {})
         first = self.issue("tomador")
         second = self.issue("tomador", OTHER_CREDIT_TYPE)
-        self.assertEqual(credentials.holder_vc(self.ctx, "tomador", {})[2]["id"], second["vc_id"])
-        self.assertEqual(credentials.holder_vc(self.ctx, "tomador", {"vc_id": first["vc_id"]})[2]["id"], first["vc_id"])
-        self.assertEqual(credentials.holder_vc(self.ctx, "depositante", {})[2]["id"], deposit["vc_id"])
+        self.assertEqual(credentials.holder_vc(self.ctx, "tomador", {})[1]["id"], second["vc_id"])
+        self.assertEqual(credentials.holder_vc(self.ctx, "tomador", {"vc_id": first["vc_id"]})[1]["id"], first["vc_id"])
+        self.assertEqual(credentials.holder_vc(self.ctx, "depositante", {})[1]["id"], deposit["vc_id"])
         with self.assertRaisesRegex(ValueError, "corresponde"):
             credentials.holder_vc(self.ctx, "tomador", {"vc_id": deposit["vc_id"]})
         listed = credentials.list_vcs(self.ctx, "tomador")["vcs"]
@@ -193,21 +186,23 @@ class IssuanceTest(unittest.TestCase):
         # A register pointing to a VC sealed for another holder is refused.
         store = JsonLinesStore(Path(self.tmp.name) / "tomador" / "vcs.jsonl")
         records = store.read()
-        records[0]["uri"] = deposit["vc_uri"]
+        records[0]["envelope"] = credentials.received_vcs(self.ctx, "depositante")[0]["envelope"]
         store.write(records)
         with self.assertRaisesRegex(ValueError, "envelope"):
             credentials.holder_vc(self.ctx, "tomador", {"vc_id": first["vc_id"]})
 
     def test_store_and_receive_vc(self):
-        record = {"id": "urn:uuid:12345678-1234-5678-1234-567812345678", "uri": "ipfs://bafy" + "1" * 50,
+        envelope = {"type": "PistisEncryptedVC", "recipient": dids.did_id(self.ctx.address("depositante")) + "#key-x25519"}
+        record = {"id": "urn:uuid:12345678-1234-5678-1234-567812345678", "envelope": envelope,
                   "issuer": self.ctx.address("emissor_de_credenciais"), "subject": self.ctx.address("depositante"),
                   "subject_role": "depositante", "credential_type": DEPOSITOR_TYPE,
                   "valid_until": "2030-01-01T00:00:00Z", "request_id": "ab" * 16}
         stored = credentials.store_vc(self.ctx, "depositante", record)
-        self.assertEqual(credentials.store_vc(self.ctx, "depositante", {**record, "uri": "ipfs://bafy" + "2" * 50}), stored)
+        self.assertEqual(credentials.store_vc(self.ctx, "depositante", {**record, "envelope": {**envelope, "x": 1}}), stored)
         self.assertEqual(len(credentials.received_vcs(self.ctx, "depositante")), 1)
         for bad in ({**record, "subject": self.ctx.address("tomador")}, {**record, "subject_role": "tomador"},
-                    {**record, "id": "vc-1"}, {**record, "uri": "https://example.com/vc"},
+                    {**record, "id": "vc-1"}, {**record, "envelope": None},
+                    {**record, "envelope": {**envelope, "recipient": dids.did_id(self.ctx.address("tomador")) + "#key-x25519"}},
                     {**record, "credential_type": "x" * 65}):
             with self.assertRaises(ValueError):
                 credentials.store_vc(self.ctx, "depositante", bad)

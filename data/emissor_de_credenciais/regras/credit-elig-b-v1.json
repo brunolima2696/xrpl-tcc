@@ -4,7 +4,7 @@
   "papel": "tomador",
   "titulo": "Elegibilidade de crédito — classe B",
   "aviso": "Critérios ilustrativos da PoC Pistis. Os indicadores e limites não derivam de modelo de crédito calibrado; a análise de crédito em si está fora do escopo do trabalho. O que a PoC demonstra é que o critério é público, versionado e verificável a partir do DID do Emissor.",
-  "finalidade": "Atestar que o Tomador atende aos critérios da classe para tomar crédito sem colateral em Vaults cuja política de Tomadores aceite este tipo.",
+  "finalidade": "Atestar que o Tomador atende aos critérios da classe para tomar crédito sem colateral em reservas de liquidez cuja política de Tomadores aceite este tipo.",
   "perfil": "Instituição estabelecida, de risco moderado.",
   "criterios": [
     "Pelo menos 3 anos de operação.",
@@ -26,7 +26,7 @@
     "Demonstrações financeiras dos exercícios exigidos pela classe, com relatório do auditor quando indicado.",
     "Relatório de endividamento e de histórico de pagamentos dos últimos 24 meses (por exemplo, extrato de birô de crédito).",
     "Declaração de ausência de pedido de recuperação judicial ou extrajudicial e de falência.",
-    "DID do Tomador registrado no XRP Ledger, com a chave de cifragem (keyAgreement) usada para receber a VC."
+    "DID do Tomador, com a chave de cifragem (keyAgreement) usada para receber a VC."
   ],
   "verificacao": [
     "Conferir que o pedido foi feito pela conta controladora do DID do Tomador (assinatura da VP anexada ao pedido, quando houver).",
@@ -37,17 +37,17 @@
   "conteudoDaVC": [
     "credentialSubject.id: DID do Tomador",
     "credentialSubject.riskClass: classe atribuída (A, B ou C)",
-    "credentialSubject.recommendedLimit: limite recomendado em XRP, até o teto da classe",
+    "credentialSubject.recommendedLimit: limite recomendado, na moeda do teto da classe e até ele",
     "credentialSubject.maxTermDays: prazo máximo em dias, até o teto da classe",
-    "validUntil: fim da validade, igual à expiração da Credential no ledger"
+    "validUntil: fim da validade; quem registrar a credencial não pode estender esse prazo"
   ],
-  "privacidade": "Os documentos e os indicadores calculados ficam com o Emissor e nunca são publicados. A VC traz só o resultado (classe, limite e prazo), é assinada com eddsa-jcs-2022 e cifrada para a chave X25519 do Tomador antes de ir para o IPFS. No ledger fica apenas a Credential, com Emissor, tipo, expiração e o URI da VC cifrada.",
+  "privacidade": "Os documentos e os indicadores calculados ficam com o Emissor e nunca são publicados. A VC traz só o resultado (classe, limite e prazo), é assinada com eddsa-jcs-2022 e cifrada para a chave X25519 do Tomador e entregue diretamente a ele, sem publicação. A lista de status pública não identifica titulares.",
   "revogacao": [
     "Atraso superior a 30 dias em qualquer empréstimo originado com esta credencial.",
     "Pedido de recuperação judicial ou extrajudicial, ou de falência.",
     "Descumprimento de indicador da classe apurado em demonstração financeira posterior à emissão.",
     "Informação falsa ou omitida no pedido.",
-    "A revogação é feita com CredentialDelete: a partir do ledger seguinte, nenhum LoanSet com esta credencial é aceito."
+    "A revogação liga o bit da VC na lista de status publicada pelo Emissor: a VC deixa de ser aceita em novas verificações, e os empréstimos já concedidos não mudam."
   ],
-  "renovacao": "A credencial expira; não há renovação automática. O Tomador faz novo pedido com demonstrações atualizadas, e a classe pode subir ou descer. Com a extensão PistisLending, a credencial expirada é apagada do ledger na primeira tentativa de uso."
+  "renovacao": "A credencial expira; não há renovação automática. O Tomador faz novo pedido com demonstrações atualizadas, e a classe pode subir ou descer."
 }

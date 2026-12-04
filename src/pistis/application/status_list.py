@@ -1,8 +1,9 @@
 """Revocation status of the Issuer's VCs: W3C Bitstring Status List v1.0, anchored on the Issuer's DID.
 
-The list credential is signed by the Issuer (eddsa-jcs-2022), published on IPFS and referenced by the
-#status-list service of the Issuer's DID document (XLS-40). Revoking a VC sets its bit, republishes the
-list and updates the DID on the ledger (DIDSet), so any verifier reads the current status from the ledger.
+The list credential is signed by the Issuer (eddsa-jcs-2022), published by the Issuer at an address that
+carries its SHA-256 and referenced by the #status-list service of the Issuer's DID document, kept on the
+ledger (XLS-40 DIDDocument). Revoking a VC sets its bit, republishes the list and updates the DID (DIDSet),
+so any verifier reads the address of the current list, and so its exact content, from the ledger.
 """
 
 import base64
@@ -99,7 +100,7 @@ def build(ctx):
 def _current_did(ctx):
     """The Issuer's DID document on the ledger, or None when it has no DID object yet.
 
-    Only a missing DID object means "no DID": any other failure (node or IPFS unreachable, invalid
+    Only a missing DID object means "no DID": any other failure (node unreachable, invalid
     document) is raised, so a revocation never passes for published while the DID keeps the old list.
     """
     try:
@@ -115,7 +116,7 @@ def _with_status_service(document, uri):
     document = json.loads(json.dumps(document))
     service = dids.status_list_service(document)
     if service is None:
-        document.setdefault("service", []).append({"id": document["id"] + dids.STATUS_LIST_FRAGMENT,
+        document.setdefault("service", []).append({"id": dids.STATUS_LIST_FRAGMENT,
                                                    "type": dids.STATUS_LIST_SERVICE, "serviceEndpoint": uri})
     else:
         service["serviceEndpoint"] = uri
@@ -123,19 +124,17 @@ def _with_status_service(document, uri):
 
 
 def publish(ctx):
-    """Publish the list on IPFS and, when the Issuer already has a DID on the ledger, point it to the new list."""
+    """Publish the list and, when the Issuer already has a DID on the ledger, point it to the new list."""
     current = _current_did(ctx)
     document = build(ctx)
-    cid = dids.ipfs(ctx).add_json(document)
-    uri = "ipfs://" + cid
+    published = dids.documents(ctx).publish(ISSUER, document)
+    uri = published["url"]
     ctx.state.update(status_list={**_state(ctx)}, status_list_uri=uri)
-    result = {"uri": uri, "cid": cid, "did_updated": False, "document": document}
+    result = {"uri": uri, "digestMultibase": published["digestMultibase"], "did_updated": False, "document": document}
     if current is not None:
         # Republish the DID that is on the ledger, changing only the list endpoint (custom entries survive).
         updated = json.dumps(_with_status_service(current, uri))
-        published = dids.upload_did(ctx, ISSUER, {"did_document": updated})
-        result.update(did_updated=True, did_uri=published["uri"],
-                      did_set=dids.did_set(ctx, ISSUER, {"uri": published["uri"]}))
+        result.update(did_updated=True, did_set=dids.upload_did(ctx, ISSUER, {"did_document": updated}))
     return result
 
 
@@ -170,7 +169,7 @@ def check_entry(ctx, entry, issuer_did):
         uri = dids.status_list_uri(document)
     except ValueError as exc:
         raise document_crypto.ProofError(str(exc)) from exc
-    status = dids.ipfs(ctx).get_json(uri)
+    status = dids.documents(ctx).fetch(uri)
     document_crypto.verify_document(status, issuer_did, dids.relation_keys(document, "assertionMethod"),
                                     "assertionMethod")
     subject = status.get("credentialSubject")

@@ -6,7 +6,7 @@
   "id": "did:xrpl:777:rGGhpcNZRbSG1VzKbUZUX9uTaNoGhuLkeK",
   "verificationMethod": [
     {
-      "id": "did:xrpl:777:rGGhpcNZRbSG1VzKbUZUX9uTaNoGhuLkeK#key-1",
+      "id": "#key-1",
       "type": "Multikey",
       "controller": "did:xrpl:777:rGGhpcNZRbSG1VzKbUZUX9uTaNoGhuLkeK",
       "publicKeyMultibase": "z6MkkxiUduCb2ua7SsQKfT7341k5LJg3jQL28sXB64BuLt8s"

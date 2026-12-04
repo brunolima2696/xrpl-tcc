@@ -11,9 +11,7 @@ from uuid import UUID
 
 from src.pistis.application import credentials, methodology, status_list
 from src.pistis.application.common import integer
-from src.pistis.application.dids import (
-    ipfs, methodology_uri, resolve, role_directory, save_download, verification_key,
-)
+from src.pistis.application.dids import resolve, role_directory, save_download, verification_key
 from src.pistis.infrastructure.document_crypto import encrypt_vc, parse_datetime, sign_document, utc_now
 from src.pistis.infrastructure.storage.json_store import JsonLinesStore, JsonStore
 
@@ -86,13 +84,16 @@ def build_vc(request, issuer_did, holder_did, expiration, values, rules):
         if expiration is None:
             raise ValueError("A VC de crédito exige validUntil: informe a expiração da Credential.")
         vc["type"] = ["VerifiableCredential", "PistisCreditEligibilityCredential"]
+        if not rules.get("uri") or not rules.get("digestMultibase"):
+            raise ValueError("Publique a metodologia (upload_methodology) antes de emitir: a VC cita as regras do tipo.")
         subject.update(assessment(values, request["credential_type"], rules["parametros"]))
-        subject["methodology"] = methodology_uri(issuer_did)
-        if rules.get("uri"):
-            subject["rules"] = rules["uri"]
     else:
         vc["type"] = ["VerifiableCredential", "PistisDepositorCredential"]
     vc["credentialSubject"] = subject
+    if rules.get("uri") and rules.get("digestMultibase"):
+        # W3C VC 2.0 relatedResource: the signature fixes the exact rules applied to this assessment.
+        vc["relatedResource"] = [{"id": rules["uri"], "mediaType": "application/json",
+                                  "digestMultibase": rules["digestMultibase"]}]
     return vc
 
 
@@ -104,8 +105,8 @@ def issue_credential(ctx, values):
         raise ValueError("Publique a lista de status (publish_status_list) e republique o DID do Emissor antes de emitir.")
     rules = methodology.parameters(ctx, request["credential_type"])
     issuance = request.get("issuance")
-    if issuance and "status_index" not in issuance:
-        issuance = None   # prepared before the status list: rebuild it with a credentialStatus
+    if issuance and ("status_index" not in issuance or "envelope" not in issuance):
+        issuance = None   # prepared before the status list or the direct delivery: rebuild it
     if issuance and not values.get("expiration"):
         expiration = issuance["expiration"]   # retry of a prepared VC keeps its expiration
     else:
@@ -123,20 +124,19 @@ def issue_credential(ctx, values):
         index = status_list.allocate(ctx)
         vc["credentialStatus"] = status_list.entry(issuer_did["id"], index)
         vc = sign_document(vc, ctx.wallet(ISSUER), assertion["id"], "assertionMethod")
+        # The encrypted VC is never published: it is kept with the request and delivered to the holder.
         envelope = encrypt_vc(vc, recipient["key"], recipient["id"])
-        cid = ipfs(ctx).add_json(envelope)
-        issuance = {"cid": cid, "uri": "ipfs://" + cid, "expiration": expiration, "vc_id": vc["id"],
-                    "status_index": index}
+        issuance = {"envelope": envelope, "expiration": expiration, "vc_id": vc["id"], "status_index": index}
         ctx.requests.change(request["id"], issuance=issuance)
     vc_id, valid_until = issuance["vc_id"], iso(expiration + RIPPLE_EPOCH)
     store = issued(ctx)
     if not any(r["vc_id"] == vc_id for r in store.read()):   # a retry does not register the VC twice
         store.append({"vc_id": vc_id, "request_id": request["id"], "subject": request["subject"],
                       "subject_role": request["subject_role"], "credential_type": request["credential_type"],
-                      "uri": issuance["uri"], "status_index": issuance["status_index"],
+                      "status_index": issuance["status_index"],
                       "valid_until": valid_until, "issued_at": utc_now(), "status": "active"})
     delivered = credentials.deliver_vc(ctx, request["subject_role"], {
-        "id": vc_id, "uri": issuance["uri"], "issuer": request["issuer"], "subject": request["subject"],
+        "id": vc_id, "envelope": issuance["envelope"], "issuer": request["issuer"], "subject": request["subject"],
         "subject_role": request["subject_role"], "credential_type": request["credential_type"],
         "valid_until": valid_until, "request_id": request["id"]})
     # Reissuance: only after the new VC is registered and delivered, revoke the holder's previous ones of the
@@ -149,7 +149,7 @@ def issue_credential(ctx, values):
             mark(ctx, record["vc_id"], status="revoked", revoked_at=utc_now(), reason="reissued")
             revoked.append(record["vc_id"])
     ctx.requests.change(request["id"], status="issued", vc_id=vc_id)
-    return {"result": "issued", "vc_id": vc_id, "vc_uri": issuance["uri"], "expiration": expiration,
+    return {"result": "issued", "vc_id": vc_id, "expiration": expiration,
             "status_index": issuance["status_index"], "delivered": delivered, "revoked_previous": revoked}
 
 

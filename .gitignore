@@ -27,10 +27,6 @@ todo.txt
 /data/*/download/
 /tests/data/*/upload/
 /tests/data/*/download/
-/ipfs/logs/
-/ipfs/downloads/
-/ipfs/data/
-/ipfs/staging/
 
 # Logs locais por papel
 /tests/data/*/logfile.jsonl

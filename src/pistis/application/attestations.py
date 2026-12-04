@@ -39,9 +39,9 @@ def build_receipt(ctx, vc, holder_did, kind, valid_until):
 def verify_receipt(ctx, uri, vc, holder_did, kind, attester_account):
     """Check that the receipt at uri was signed by attester_account and attests exactly this VC.
 
-    IPFS failures surface as ValueError; any mismatch of the receipt itself is a ProofError.
+    An unreachable or altered document surfaces as ValueError; any mismatch of the receipt itself is a ProofError.
     """
-    receipt = dids.ipfs(ctx).get_json(uri)
+    receipt = dids.documents(ctx).fetch(uri)
     attester = dids.did_id(attester_account)
     if not isinstance(receipt.get("type"), list) or RECEIPT_TYPE not in receipt["type"]:
         raise ProofError("A URI da Credential não aponta para um recibo de atestação.")

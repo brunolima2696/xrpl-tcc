@@ -6,13 +6,13 @@
   "id": "did:xrpl:777:rs1L4f2Eu8rfhwvT4NczJAmXnxDKCkvVwk",
   "verificationMethod": [
     {
-      "id": "did:xrpl:777:rs1L4f2Eu8rfhwvT4NczJAmXnxDKCkvVwk#key-1",
+      "id": "#key-1",
       "type": "Multikey",
       "controller": "did:xrpl:777:rs1L4f2Eu8rfhwvT4NczJAmXnxDKCkvVwk",
       "publicKeyMultibase": "z6Mkq66E5rSHYRbvhYeMEYRVPNu5HNKWuNfcp93oHJUmt3FP"
     },
     {
-      "id": "did:xrpl:777:rs1L4f2Eu8rfhwvT4NczJAmXnxDKCkvVwk#key-x25519",
+      "id": "#key-x25519",
       "type": "Multikey",
       "controller": "did:xrpl:777:rs1L4f2Eu8rfhwvT4NczJAmXnxDKCkvVwk",
       "publicKeyMultibase": "z6LSeA1Jyw89tsMuUYtxoFWvcWxTTuguucsbcqLC8fpM5KsM"

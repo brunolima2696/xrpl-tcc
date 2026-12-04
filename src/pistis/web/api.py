@@ -84,16 +84,15 @@ def _execute(role, operation, values, ctx):
 
 
 def account_identity(ctx, role, account, state):
-    published = state.get("did_documents", {}).get(ROLE_NAMES[role], {})
     info = {"did": dids.did_id(account), "did_status": "Não foi possível verificar",
-            "did_uri": published.get("uri", ""), "vc_uris": [], "credentials_status": ""}
+            "did_document_bytes": None, "vc_uris": [], "credentials_status": ""}
     if role == "emissor-de-credenciais":
         info["methodology_uri"] = state.get("methodology_uri", "")
     if role in ("depositante", "tomador"):
         # VCs received from the Issuer: the holder's local record, not the ledger.
         info["credentials"] = []
         try:
-            info["vc_uris"] = credentials.received_vcs(ctx, ROLE_NAMES[role])
+            info["vc_uris"] = [credentials.summary(record) for record in credentials.received_vcs(ctx, ROLE_NAMES[role])]
         except (ValueError, OSError, KeyError):
             info["credentials_status"] = "Não foi possível ler as VCs recebidas."
     if role == "verificador":
@@ -106,8 +105,8 @@ def account_identity(ctx, role, account, state):
         result = ctx.ledger.rpc("account_objects", account=account, type="did", ledger_hash=ledger_hash)
         node = next((obj for obj in result["account_objects"] if obj.get("LedgerEntryType") == "DID"), None)
         info["did_status"] = "Registrado" if node else "Não registrado"
-        if node:
-            info["did_uri"] = bytes.fromhex(node.get("URI", "")).decode("utf-8") or info["did_uri"]
+        if node and node.get("DIDDocument"):
+            info["did_document_bytes"] = len(node["DIDDocument"]) // 2
     except LedgerError as exc:
         if str(exc) == "actNotFound":
             info["did_status"] = "Não registrado"
@@ -153,8 +152,6 @@ def public_context(ctx=None, role=None):
     return {
         "accounts": accounts, "state": public, "policies": policies,
         "warnings": warnings, "rules": broker["rules"],
-        "did_uris": {slug: state.get("did_documents", {}).get(role, {}).get("uri", "")
-                     for slug, role in ROLE_NAMES.items()},
         "endpoint": settings.JSON_RPC_URL, "service_role": ctx.role,
         "account_identity": account_identity(ctx, requested_role, accounts[requested_role], state)
                             if requested_role in ROLE_NAMES and requested_role in accounts else None,

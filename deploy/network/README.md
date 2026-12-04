@@ -4,7 +4,7 @@ Duas redes do fork `xrpl-module`, isoladas das redes públicas por `network_id`,
 
 | Rede | `network_id` | Nós | Onde |
 |---|---|---|---|
-| PoC | 777 | 5 validadores (`val-1`…`val-5`), quórum 4; observador `obs`; IPFS | um validador por máquina ([hosts-pistis.txt](hosts-pistis.txt)); `obs` e IPFS na vps |
+| PoC | 777 | 5 validadores (`val-1`…`val-5`), quórum 4; observador `obs` | um validador por máquina ([hosts-pistis.txt](hosts-pistis.txt)); `obs` na vps |
 | Linha de base | 778 | 3 validadores, sem `PistisLending` | vps |
 
 A linha de base tem os mesmos amendments, exceto o `PistisLending`. A imagem do `xrpld` é fixada por
@@ -16,7 +16,7 @@ digest nos composes (`XRPLD_IMAGE` substitui).
 | `validators-pistis.txt` | chaves públicas dos 5 validadores (a UNL); versionado |
 | `validator-key.sh <nó>` | gera a chave do validador **na própria máquina**; o seed fica em `nodes-pistis/<nó>/validation_seed` (600) e só a chave pública é impressa |
 | `render-config.sh <nó>\|obs` | monta `nodes-pistis/<nó>/{xrpld.cfg,validators.txt}` |
-| `compose.yaml` | vps: `val-1`, `obs`, IPFS |
+| `compose.yaml` | vps: `val-1`, `obs` |
 | `compose.validator.yaml` | demais máquinas: um validador (`NODE=val-N`) |
 | `compose.baseline.yaml`, `gen-keys.sh baseline` | linha de base |
 | `firewall/` | porta de peer 51235 só para os IPs de `hosts-pistis.txt` |
@@ -49,7 +49,7 @@ todos criam o mesmo ledger gênese; o consenso começa quando 4 dos 5 se enxerga
 
 ```bash
 # vps
-XRPLD_BOOT=--start docker compose up -d val-1 ipfs
+XRPLD_BOOT=--start docker compose up -d val-1
 # cada uma das outras máquinas
 NODE=val-3 XRPLD_BOOT=--start docker compose -f compose.validator.yaml up -d
 ```
@@ -88,7 +88,7 @@ De outra máquina: `ssh -L 5005:127.0.0.1:5005 <host>`.
 ## Desfazer
 
 ```bash
-docker compose down -v                                    # vps: val-1, obs, IPFS e ledgers
+docker compose down -v                                    # vps: val-1, obs e ledgers
 NODE=val-3 docker compose -f compose.validator.yaml down -v
 rm -rf nodes-pistis                                       # apaga a chave desta máquina
 ```

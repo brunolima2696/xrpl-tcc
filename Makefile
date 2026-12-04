@@ -11,7 +11,7 @@ endif
 env: ## Cria .venv, instala dependências e configura .env.
 	@"$(PYTHON)" scripts/project.py env
 
-up: ## Inicia a chain e o IPFS local. Baixa as imagens se estiverem ausentes.
+up: ## Inicia a chain local. Baixa as imagens se estiverem ausentes.
 	@"$(PYTHON)" scripts/project.py up
 
 fund: ## Financia as quatro contas. Repetir transfere o saldo novamente.
@@ -26,7 +26,7 @@ stop: ## Apenas para os containers; mantém containers, volumes e imagem.
 down: ## Remove containers e redes; mantém volumes, imagem e arquivos locais.
 	@"$(PYTHON)" scripts/project.py down
 
-pull: ## Baixa as imagens da chain e do IPFS, sem iniciar os containers.
+pull: ## Baixa a imagem da chain, sem iniciar os containers.
 	@"$(PYTHON)" scripts/project.py pull
 
 status: ## Mostra o estado dos containers, incluindo os parados.
@@ -35,7 +35,7 @@ status: ## Mostra o estado dos containers, incluindo os parados.
 reset: ## Remove containers, volumes e dados locais de execução. Depende de confirmação.
 	@"$(PYTHON)" scripts/project.py reset
 
-purge: ## Igual ao reset, mas remove também as imagens da chain e do IPFS. Depende de confirmação.
+purge: ## Igual ao reset, mas remove também a imagem da chain. Depende de confirmação.
 	@"$(PYTHON)" scripts/project.py purge
 
 help: ## Mostra este descritor de comandos.

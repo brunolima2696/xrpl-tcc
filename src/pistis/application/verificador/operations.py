@@ -70,15 +70,22 @@ def credential_uri(node):
 
 # Attestation ------------------------------------------------------------------------------------
 
-def methodology_ceilings(ctx, issuer_document, kind):
-    """(maximum limit in XRP, maximum term in days) of kind, from the methodology the Issuer's DID points to."""
+def methodology_ceilings(ctx, issuer_document, kind, vc):
+    """(maximum limit in XRP, maximum term in days) of kind, from the methodology the Issuer's DID points to.
+
+    The VC must cite, in relatedResource, the rules the Issuer's current catalog publishes for kind."""
     try:
-        catalog = dids.ipfs(ctx).get_json(dids.methodology_uri(issuer_document))
+        documents = dids.documents(ctx)
+        catalog = documents.fetch(dids.methodology_uri(issuer_document))
         entry = next((e for e in methodology.catalog_types(catalog)
                       if isinstance(e, dict) and e.get("credentialType") == kind), None)
         if entry is None:
             raise ValueError(f"o catálogo não define o tipo {kind}")
-        rules = dids.ipfs(ctx).get_json(entry["uri"])
+        cited = next((r for r in vc.get("relatedResource", []) if isinstance(r, dict) and r.get("id") == entry.get("uri")),
+                     None) if isinstance(vc.get("relatedResource"), list) else None
+        if cited is None or cited.get("digestMultibase") != entry.get("digestMultibase"):
+            raise ValueError("a VC não cita em relatedResource as regras publicadas no catálogo para o tipo")
+        rules = documents.fetch(entry["uri"])
         if rules.get("credentialType") != kind:
             raise ValueError("as regras publicadas são de outro tipo")
         ceilings = rules["parametros"]
@@ -106,7 +113,7 @@ def check_vc(ctx, vc, issuer_document):
             raise ProofError(f"Para o tipo {kind}, a VC deve ser {DEPOSITOR_VC_TYPE}.")
         return kind, "depositante"
     subject = presentations.credit_subject(vc)
-    max_limit, max_term = methodology_ceilings(ctx, issuer_document, kind)
+    max_limit, max_term = methodology_ceilings(ctx, issuer_document, kind, vc)
     if Decimal(subject["recommendedLimit"]["value"]) > max_limit:
         raise ProofError(f"O limite recomendado da VC excede o teto de {max_limit} XRP da metodologia para {kind}.")
     if subject["maxTermDays"] > max_term:
@@ -143,7 +150,7 @@ def attest(ctx, vp):
         except ProofError:
             pass  # another VC (reissue) or a broken receipt: the Credential is replaced below
     receipt = attestations.build_receipt(ctx, vc, holder, kind, vc.get("validUntil"))
-    uri = "ipfs://" + dids.ipfs(ctx).add_json(receipt)
+    uri = dids.documents(ctx).publish(ROLE, receipt)["url"]
     if len(uri.encode()) > MAX_URI_BYTES:
         raise ValueError("A URI do recibo excede 256 bytes.")
     records = store(ctx, "attestations.jsonl")
@@ -207,7 +214,7 @@ def list_attestations(ctx, values):
 
 
 def sync_attestations(ctx, values):
-    """Delete the Credentials whose VC expired or was revoked; network or IPFS failures revoke nothing."""
+    """Delete the Credentials whose VC expired or was revoked; network or document failures revoke nothing."""
     records = store(ctx, "attestations.jsonl")
     summary = {"checked": 0, "revoked": [], "expired": [], "missing": [], "errors": []}
     for record in records.read():
@@ -273,6 +280,6 @@ def publish_policy(ctx, values):
     ctx.verifier_policy()
     document = dids.document_json(ctx.policy_file.read_text(encoding="utf-8"))
     dids.public_document(document)
-    cid = dids.ipfs(ctx).add_json(document)
-    ctx.state.update(verifier_policy_uri="ipfs://" + cid)
-    return {"cid": cid, "uri": "ipfs://" + cid}
+    published = dids.documents(ctx).publish(ROLE, document)
+    ctx.state.update(verifier_policy_uri=published["url"])
+    return {"uri": published["url"], "digestMultibase": published["digestMultibase"]}

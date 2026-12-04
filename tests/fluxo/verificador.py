@@ -1,9 +1,10 @@
-"""Fluxo ponta a ponta do Verificador no nó local (standalone) com o IPFS local.
+"""Fluxo ponta a ponta do Verificador no nó local (standalone).
 
     PYTHONPATH=. .venv/Scripts/python.exe -m tests.fluxo.verificador
 
 Pré-requisitos: nó `rippled` do fork em PISTIS_JSON_RPC_URL (padrão http://127.0.0.1:5005), fechando
-ledgers, e Kubo em IPFS_API (padrão http://127.0.0.1:5001). O script não sobe nem para nenhum dos dois.
+ledgers, com o DIDDocument de 1024 bytes (PistisLending). O script não sobe nem para o nó. Os documentos
+públicos (metodologia, lista de status, política, recibos) ficam no diretório temporário de cada papel.
 
 Isolamento: as cinco contas dos papéis são Ed25519 novas, criadas em memória a cada execução, assim como
 as chaves X25519 do Depositante e do Tomador; nada do `.env` é usado além de GENESIS_SEED (só assina os
@@ -63,9 +64,9 @@ TYPE_A, TYPE_B, TYPE_C = ("PISTIS:CREDIT-ELIG:A:v1", "PISTIS:CREDIT-ELIG:B:v1", 
 CREDIT_TYPES = (TYPE_A, TYPE_B, TYPE_C)
 LSF_ACCEPTED = 0x00010000
 LOAN_TERMS = {"payment_total": "1", "payment_interval": "86400", "interest_rate": "0"}
-# Result keys kept in the evidence; documents (DIDs, receipts, lists) stay on IPFS, referenced by URI.
-KEEP = {"hash", "result", "transaction_result", "vc_id", "vc_uri", "receipt_uri", "uri", "cid", "did",
-        "did_uri", "did_updated", "loan_id", "status_index", "revoked_previous", "presentation_id", "verifier",
+# Result keys kept in the evidence; documents (receipts, lists, rules) are referenced by their address.
+KEEP = {"hash", "result", "transaction_result", "vc_id", "receipt_uri", "uri", "digestMultibase", "did",
+        "bytes", "did_updated", "loan_id", "status_index", "revoked_previous", "presentation_id", "verifier",
         "subject", "credential_type", "status", "reason", "attester", "vc_issuer", "risk_class",
         "recommended_limit", "max_term_days", "id", "fingerprint", "attestation_result", "already_revoked"}
 NESTED = {"request", "proposal", "underwriting", "verification", "replaced_credential", "did_set", "delivered"}
@@ -227,7 +228,7 @@ class Flow:
 
     def receipt_of(self, node):
         uri = bytes.fromhex(node.get("URI", "")).decode("utf-8")
-        return uri, dids.ipfs(self.ctx).get_json(uri)
+        return uri, dids.documents(self.ctx).fetch(uri)
 
     def attestation(self, vc_id):
         return next((r for r in self.op_quiet("verificador", "list_attestations")["attestations"]
@@ -303,7 +304,11 @@ def s1_setup(flow, sc):
     policy = flow.op(sc, "verificador", "publish_policy")
     for role in ROLES:
         uploaded = flow.op(sc, role, "upload_did")
-        flow.op(sc, role, "did_set", {"uri": uploaded["uri"]})
+        node = flow.ctx.ledger.rpc("ledger_entry", index=dids.resolve(flow.ctx, flow.address(role))["index"],
+                                   ledger_index="validated")["node"]
+        sc.check(f"DID de {role} no ledger (DIDDocument de {uploaded['bytes']} bytes, sem URI)",
+                 uploaded["bytes"] <= dids.MAX_DID_DOCUMENT_BYTES and "URI" not in node
+                 and len(node.get("DIDDocument", "")) // 2 == uploaded["bytes"], uploaded["bytes"])
     issuer_document = dids.resolve(flow.ctx, flow.address("emissor_de_credenciais"))["document"]
     status_uri = flow.ctx.state.read().get("status_list_uri")
     sc.check("DID do Emissor aponta para a lista de status (#status-list)",
@@ -594,8 +599,7 @@ def s6_issuer_outside_policy(flow, sc):
         flow.op(sc, "emissor_de_credenciais", "upload_methodology", ctx=ctx)
         flow.op(sc, "emissor_de_credenciais", "publish_status_list", ctx=ctx)
         for role in ("emissor_de_credenciais", "tomador"):
-            uploaded = flow.op(sc, role, "upload_did", ctx=ctx)
-            flow.op(sc, role, "did_set", {"uri": uploaded["uri"]}, ctx)
+            flow.op(sc, role, "upload_did", ctx=ctx)
         # The holder's pre-check refuses the pair locally; the Issuer's own inbox (peer route) has no such check.
         flow.op(sc, "tomador", "request_credential", {"credential_type": TYPE_B}, ctx, refused="não aceita este par")
         request = credentials.register_request(ctx, "tomador", borrower2.address, issuer2.address, TYPE_B, None)
@@ -655,12 +659,8 @@ def preflight():
         info = Ledger(settings.JSON_RPC_URL).rpc("server_info")["info"]
     except LedgerError as exc:
         raise SystemExit(f"Nó XRPL indisponível em {settings.JSON_RPC_URL}: {exc}") from None
-    try:
-        dids.ipfs(None).add_json({"pistis": "preflight"})
-    except ValueError as exc:
-        raise SystemExit(f"IPFS indisponível em {settings.IPFS_API}: {exc}") from None
     return {"build_version": info.get("build_version"), "server_state": info.get("server_state"),
-            "endpoint": settings.JSON_RPC_URL, "ipfs": settings.IPFS_API}
+            "endpoint": settings.JSON_RPC_URL}
 
 
 def write_inputs(flow):
@@ -686,7 +686,7 @@ def write_evidence(directory, node, inputs, flow, scenarios):
         (directory / f"{sc.id}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str) + "\n",
                                                  encoding="utf-8", newline="\n")
     lines = ["# Fluxo do Verificador — nó local", "",
-             f"Endpoint `{node['endpoint']}` (`{node['build_version']}`), IPFS `{node['ipfs']}`. "
+             f"Endpoint `{node['endpoint']}` (`{node['build_version']}`). "
              f"Gerado em {utc_now()}.", "",
              "| ID | cenário | verificações | ok |", "|---|---|---|---|"]
     for sc in scenarios:

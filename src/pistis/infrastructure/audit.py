@@ -38,7 +38,7 @@ def capture_result(result):
     for key in ("ledger_index", "ledger_hash", "validated"):
         if key in result:
             record[key] = result[key]
-    for key in ("cid", "uri", "vc_uri", "did"):
+    for key in ("uri", "receipt_uri", "did"):
         if isinstance(result.get(key), str):
             record[key] = result[key]
     code = (meta.get("TransactionResult") or result.get("engine_result")

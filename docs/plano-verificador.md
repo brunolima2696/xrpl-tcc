@@ -6,7 +6,7 @@ Branch: `verificador-credential` (a partir da `main` em `2b6c966`).
 
 Separar quem avalia de quem atesta no ledger:
 
-- **Emissor de Credenciais**: avalia e emite só a **VC** (off-chain, assinada, cifrada para o titular, no IPFS). Não envia mais `CredentialCreate`.
+- **Emissor de Credenciais**: avalia e emite só a **VC** (off-chain, assinada, cifrada para o titular e entregue direto a ele, sem publicação). Não envia mais `CredentialCreate`.
 - **Verificador** (papel novo, `verificador`): recebe a VC numa VP, verifica e então emite (e revoga) a **`Credential` XLS-70** no ledger. É o emissor on-chain listado nos Permissioned Domains.
 - **Titular** (Depositante ou Tomador): pede a VC ao Emissor, apresenta ao Verificador, aceita a `Credential` (`CredentialAccept`).
 - **Loan Broker**: continua exigindo a VP antes do `LoanSet` (limite e prazo vêm da VC), agora conferindo o vínculo entre a VC e a `Credential`.
@@ -24,9 +24,9 @@ O furo do rebaixamento (VC antiga apresentada com uma `Credential` nova do mesmo
 Emissor:     upload_methodology → publish_status_list → upload_did → did_set
 Verificador: upload_did → did_set (DID com assertionMethod para assinar recibos)
 Titular:     request_credential (ao Emissor)
-Emissor:     issue_credential → VC cifrada no IPFS + entrega ao titular (sem transação)
+Emissor:     issue_credential → VC cifrada entregue ao titular (sem publicação e sem transação)
 Titular:     request_attestation (pede desafio ao Verificador, monta VP com a VC, entrega)
-Verificador: verify_and_attest → confere VP/VC/status/política → recibo no IPFS → CredentialCreate(URI = recibo)
+Verificador: verify_and_attest → confere VP/VC/status/política → recibo publicado pelo Verificador → CredentialCreate(URI = recibo)
 Titular:     accept_credential (Issuer = Verificador)
 Depositante: deposit (o ledger confere o domínio)
 Tomador:     present_credential (ao Loan Broker, como hoje)
@@ -42,8 +42,8 @@ Revogação:   Emissor revoke_credential (bit na lista + DIDSet) → Verificador
 | Quem é o Verificador | Papel independente (`verificador`), conta própria Ed25519 e DID próprio. Mantém a portabilidade: vários Loan Brokers podem aceitar o mesmo Verificador. |
 | Política do Verificador | `data/verificador/politica.json`: pares (Emissor, `CredentialType`) aceitos, publicada por `publish_policy` e apontada pelo serviço `#politica` do DID do Verificador, para que o Depositante veja quais Emissores estão por trás da `Credential`. `rules.json` do Loan Broker passa a listar o **Verificador** como emissor (é o emissor on-chain). |
 | `CredentialType` | O mesmo texto na VC (`credentialSubject.credentialType`) e na `Credential`. |
-| Status da VC | Bitstring Status List (W3C), 131072 bits, GZIP + base64url multibase, credencial de lista assinada pelo Emissor, publicada no IPFS e apontada pelo serviço `#status-list` do DID do Emissor. `credentialStatus` na VC: `BitstringStatusListEntry`, `statusPurpose: revocation`, `statusListCredential: <DID do Emissor>#status-list`. |
-| `URI` da `Credential` | `ipfs://<CID do recibo>`. O recibo (`PistisAttestationReceipt`) é público, sem dados de crédito: Verificador, titular, tipo, `vc.id`, `vc.issuer` (DID do Emissor), `vc.digest` = SHA-256 do JCS da VC assinada, `credentialStatus`, `verifiedAt`, `validUntil`, prova `eddsa-jcs-2022` do Verificador. Dá ao depositante a transparência de quem avaliou. |
+| Status da VC | Bitstring Status List (W3C), 131072 bits, GZIP + base64url multibase, credencial de lista assinada pelo Emissor, publicada por ele num endereço com o hash do conteúdo e apontada pelo serviço `#status-list` do DID do Emissor. `credentialStatus` na VC: `BitstringStatusListEntry`, `statusPurpose: revocation`, `statusListCredential: <DID do Emissor>#status-list`. |
+| `URI` da `Credential` | `https://verificador.<domínio>/poc-pistis/documentos/<digestMultibase do recibo>`. O recibo (`PistisAttestationReceipt`) é público, sem dados de crédito: Verificador, titular, tipo, `vc.id`, `vc.issuer` (DID do Emissor), `vc.digest` = SHA-256 do JCS da VC assinada, `credentialStatus`, `verifiedAt`, `validUntil`, prova `eddsa-jcs-2022` do Verificador. Dá ao depositante a transparência de quem avaliou. |
 | `Expiration` | O `validUntil` da VC, convertido para a época da Ripple. Sem `validUntil`, sem `Expiration`. |
 | Reatestação | Se já existe `Credential` do trio com o mesmo `vc.id` no recibo, a operação é idempotente. Com outra VC (reemissão), o Verificador dá `CredentialDelete` e cria de novo. |
 | Reemissão no Emissor | Emitir nova VC para o mesmo titular e tipo revoga a anterior na lista de status. |
@@ -59,14 +59,14 @@ Revogação:   Emissor revoke_credential (bit na lista + DIDSet) → Verificador
 - `SIZE = 131072`; `encode(bits: bytes) -> str`; `decode(encoded: str) -> bytearray`; `is_set(bits, index) -> bool`.
 - `entry(issuer_did, index) -> dict` (o `credentialStatus` da VC).
 - `allocate(ctx) -> int`: próximo índice livre (estado `status_list.next_index`).
-- `publish(ctx) -> str`: monta e assina a credencial da lista (Emissor), publica no IPFS, grava `status_list_uri` no estado; se o Emissor já tem DID on-chain, republica o DID (`upload_did` + `did_set`). Retorna a URI.
+- `publish(ctx) -> str`: monta e assina a credencial da lista (Emissor), publica-a, grava `status_list_uri` no estado; se o Emissor já tem DID on-chain, republica o DID no ledger (`upload_did`, `DIDSet` com `DIDDocument`). Retorna a URI.
 - `revoke(ctx, index) -> str`: liga o bit e chama `publish`.
 - `check_entry(ctx, entry, issuer_did) -> None` e `check(ctx, vc) -> None`: resolvem o DID do Emissor no ledger, buscam o serviço `#status-list`, verificam a prova da lista e lançam `ProofError` se o bit estiver ligado.
 
 ### `src/pistis/application/attestations.py` (novo)
 - `vc_digest(vc) -> str` (SHA-256 hex do JCS).
 - `build_receipt(ctx, vc, holder_did, kind, valid_until) -> dict` (assinado pelo Verificador).
-- `verify_receipt(ctx, uri, vc, holder_did, kind, attester_account) -> dict`: busca no IPFS, confere a prova do atestador e o vínculo (`vc.id`, `vc.digest`, titular, tipo). Lança `ProofError`.
+- `verify_receipt(ctx, uri, vc, holder_did, kind, attester_account) -> dict`: busca o recibo pelo endereço (hash conferido), confere a prova do atestador e o vínculo (`vc.id`, `vc.digest`, titular, tipo). Lança `ProofError`.
 
 ### `credentials.py` (titular)
 - `received_vcs(ctx, role) -> list`; `store_vc(ctx, role, record)`; `deliver_vc(ctx, role, record)`; `receive_vc(ctx, sender, payload)` (rota peer).
@@ -95,7 +95,7 @@ B e C rodam em paralelo depois de A.
 ## 6. Validação
 
 1. Testes unitários offline (`python -m unittest discover -s tests/unit -t .`), incluindo os novos: lista de status, recibo, verificação do Verificador e rejeição da VC antiga.
-2. Fluxo ponta a ponta no nó local (`pistis-xrpld`, standalone) com IPFS offline, contas do `.env` e regras geradas para elas em diretório temporário:
+2. Fluxo ponta a ponta no nó local (`pistis-xrpld`, standalone), contas do `.env` e regras geradas para elas em diretório temporário:
    - caminho feliz do Depositante (atestação → aceite → depósito) e do Tomador (atestação → aceite → VP ao Loan Broker → `LoanSet` → pagamento → `LoanDelete`);
    - **rebaixamento**: Emissor reemite com limite menor; a VC antiga é recusada pelo Verificador (revogada) e pelo Loan Broker (status e recibo);
    - **revogação**: Emissor revoga; `sync_attestations` dá `CredentialDelete`; o `LoanSet` é recusado pelo ledger;
