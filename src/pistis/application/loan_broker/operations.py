@@ -57,7 +57,7 @@ def create_private_vault(ctx, values):
 
 def set_loan_broker(ctx, values):
     if ctx.state.read().get("loan_broker_id"):
-        raise ValueError("Já existe um Loan Broker registrado no estado da aplicação.")
+        raise ValueError("Já existe um LoanBroker registrado no estado da aplicação.")
     return ctx.send("loan_broker", {
         "TransactionType": "LoanBrokerSet", "VaultID": ctx.identifier(values, "vault_id"),
         "DebtMaximum": drops(values.get("debt_maximum") or "10000"),

@@ -26,7 +26,7 @@ VP_CONTEXT = ["https://www.w3.org/ns/credentials/v2"]
 CREDIT_VC_TYPE = "PistisCreditEligibilityCredential"
 LSF_ACCEPTED = 0x00010000
 RIPPLE_EPOCH = 946684800
-VERIFIERS = {"loan_broker": "Loan Broker", "verificador": "Verificador"}
+VERIFIERS = {"loan_broker": "Originador", "verificador": "Verificador"}
 # Holders each verifier serves: the Loan Broker only the Tomador, the Verifier both holders.
 HOLDERS = {"loan_broker": ("tomador",), "verificador": ("depositante", "tomador")}
 
@@ -130,7 +130,7 @@ def peer_holder(ctx, sender):
     verifier = ctx.role or "loan_broker"
     if sender not in HOLDERS.get(verifier, ()):
         if verifier == "loan_broker":
-            raise ValueError("O Loan Broker só recebe desafios e apresentações do Tomador configurado em TOMADOR_ADDRESS.")
+            raise ValueError("O Originador só recebe desafios e apresentações do Tomador configurado em TOMADOR_ADDRESS.")
         raise ValueError("O Verificador só recebe desafios e apresentações do Depositante e do Tomador.")
     return verifier, did_id(ctx.address(sender))
 
