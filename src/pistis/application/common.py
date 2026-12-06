@@ -85,7 +85,7 @@ def verifier_pairs(policy):
 
 # Loan Broker state that the other roles read through the peer API in service mode.
 PUBLIC_STATE_KEYS = ("depositante_domain_id", "tomador_domain_id", "vault_id", "loan_broker_id", "loan_id")
-ROLE_OF = {"loan_broker": "do Loan Broker", "depositante": "do Depositante", "tomador": "do Tomador",
+ROLE_OF = {"loan_broker": "do Originador", "depositante": "do Depositante", "tomador": "do Tomador",
            "emissor_de_credenciais": "do Emissor de Credenciais", "verificador": "do Verificador",
            "genesis": "da conta gênese"}
 

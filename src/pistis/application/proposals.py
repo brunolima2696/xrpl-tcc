@@ -136,7 +136,7 @@ def notify(ctx, other, record, response, **change):
 def receive_proposal(ctx, sender, payload):
     me = ctx.role
     if sender not in ("loan_broker", "tomador") or me not in ("loan_broker", "tomador") or sender == me:
-        raise ValueError("Propostas de LoanSet circulam apenas entre Loan Broker e Tomador.")
+        raise ValueError("Propostas de LoanSet circulam apenas entre Originador e Tomador.")
     tx = payload.get("transaction")
     record_id = payload.get("id")
     if not isinstance(record_id, str) or not re.fullmatch(r"[a-f0-9]{32}", record_id) or not isinstance(tx, dict):

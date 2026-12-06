@@ -54,7 +54,7 @@ class ServiceModeTest(unittest.TestCase):
     def test_only_own_wallet(self):
         with service_env(BORROWER, "TOMADOR"):
             self.assertEqual(self.ctx.wallet("tomador").address, BORROWER.address)
-            with self.assertRaisesRegex(ValueError, "não guarda a chave do Loan Broker"):
+            with self.assertRaisesRegex(ValueError, "não guarda a chave do Originador"):
                 self.ctx.wallet("loan_broker")
             with self.assertRaisesRegex(ValueError, "não guarda a chave"):
                 self.ctx.encryption_key("depositante")

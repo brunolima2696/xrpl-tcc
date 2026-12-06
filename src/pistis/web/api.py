@@ -138,7 +138,7 @@ def public_context(ctx=None, role=None):
         broker = ctx.broker_public()
     except (ValueError, OSError) as exc:
         broker = {"state": {}, "rules": {}}
-        warnings.append(str(exc) if isinstance(exc, ValueError) else "Confira rules.json do Loan Broker.")
+        warnings.append(str(exc) if isinstance(exc, ValueError) else "Confira rules.json do Originador.")
     policies = {}
     for role in ("depositante", "tomador"):
         try:

@@ -11,7 +11,7 @@ from src.pistis.infrastructure.config import settings
 PEER_PREFIX = "/poc-pistis/peer"
 TOKEN_HEADER = "X-Pistis-Peer-Token"
 ROLE_HEADER = "X-Pistis-Peer-Role"
-LABELS = {"loan_broker": "Loan Broker", "depositante": "Depositante", "tomador": "Tomador",
+LABELS = {"loan_broker": "Originador", "depositante": "Depositante", "tomador": "Tomador",
           "emissor_de_credenciais": "Emissor de Credenciais", "verificador": "Verificador"}
 
 
