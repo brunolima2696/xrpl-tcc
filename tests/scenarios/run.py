@@ -20,11 +20,12 @@ from tests.scenarios.evidence import Context, ScenarioAbort, write_evidence, wri
 from tests.scenarios.fixtures import new_accounts, standard_fixture, wait_close_time_after
 from tests.scenarios.ledger import Ledger, RpcError, register_network_fields
 from tests.scenarios.networks import NETWORKS
+from tests.scenarios.private_broker import PRIVATE_BROKER_SCENARIOS
 from tests.scenarios.rejection import BASELINE_SCENARIOS, CREDENTIAL_SCENARIOS, REFERENCE_SCENARIOS
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 ALL = (AUTHORIZATION_SCENARIOS + CREDENTIAL_SCENARIOS + REFERENCE_SCENARIOS
-       + BASELINE_SCENARIOS + CONFIDENTIALITY_SCENARIOS)
+       + BASELINE_SCENARIOS + CONFIDENTIALITY_SCENARIOS + PRIVATE_BROKER_SCENARIOS)
 
 
 def bind(scenario, network):

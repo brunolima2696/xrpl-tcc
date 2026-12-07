@@ -1,0 +1,173 @@
+{
+  "id": "C07",
+  "descricao": "A credencial é válida apenas para o domínio de Depositantes. Fluxo de referência com apenas essa condição alterada.",
+  "criterio": "Aplicação vinculante (políticas distintas).",
+  "rede": "devnet",
+  "endpoint": "https://s.devnet.rippletest.net:51234",
+  "condicao_alterada": "A credencial é válida apenas para o domínio de Depositantes.",
+  "esperado": "tesSUCCESS",
+  "obtido": "tesSUCCESS",
+  "passou": true,
+  "contas": {
+    "emissor_1": {
+      "address": "rLmikk8ZKfC8dPJZpnLZYu69J4uA1Mzs5h",
+      "public_key": "ED1A7C5CCF647B04AC9DF91A51850EBCB501E80DFD7E561C85366098FF2FCDA4EE"
+    },
+    "emissor_2": {
+      "address": "rs49dH8enoApHHUfhEfRBUMX5GqzHgXsfY",
+      "public_key": "ED6EF82E1D44A258A24DF1F17A4D326213B4D1878410EB11D6EB97B90A9644BEB0"
+    },
+    "loan_broker": {
+      "address": "r99pUKbCxTxY329YgT9Bjwp5wDBWWY2ZjH",
+      "public_key": "EDC89ECCCB32218CB8AE180E3D806BD4E1298C222AC3B75B336A2F3A671124ACE7"
+    },
+    "depositante": {
+      "address": "rE7bw4vCMrunY7wqzJg66G3L7ZNSceKTrb",
+      "public_key": "ED84F6E47C145C8BEC37EA1CCB231E9984F1D0A29FC76ABB86B3BDCFAE31B84277"
+    },
+    "emissor_externo": {
+      "address": "rsMNuBjrany3uBPX3fsfd4LPZtzQt7JMby",
+      "public_key": "ED1D87701B97ABAE73A4DD680328E83687F9743452A5DC300A97AE445672358AD2"
+    },
+    "tomador": {
+      "address": "raHwj6N3nysBqnhCoAMyb5LfMgv1VxjMQ9",
+      "public_key": "EDE5AC3F76A70A70EAA942200E4270A46C4372CE1C95FE244AAF96C7CE53E6CDF0"
+    }
+  },
+  "transacoes": [
+    {
+      "etapa": "emissor_1 emite PISTIS:DEPOSITOR:v1 para tomador",
+      "tipo": "CredentialCreate",
+      "conta": "rLmikk8ZKfC8dPJZpnLZYu69J4uA1Mzs5h",
+      "hash": "1090C515AA844E801C9BBBD0C432C2D7CDC829FF5A92926B52D913EF5A6DB215",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 314608,
+      "validada": true
+    },
+    {
+      "etapa": "tomador aceita PISTIS:DEPOSITOR:v1",
+      "tipo": "CredentialAccept",
+      "conta": "raHwj6N3nysBqnhCoAMyb5LfMgv1VxjMQ9",
+      "hash": "27EFCAC9E17DEE3911C146994C61694FA957BC0538C78B5645A7D07D6B82F773",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 314611,
+      "validada": true
+    },
+    {
+      "etapa": "tomador deposita no Vault com a credencial de Depositante",
+      "tipo": "VaultDeposit",
+      "conta": "raHwj6N3nysBqnhCoAMyb5LfMgv1VxjMQ9",
+      "hash": "7C8440CFBE17F853D1A781FE749B75591A2881AEC620C5A126D01DC6E4A4ED0B",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 314614,
+      "validada": true
+    },
+    {
+      "etapa": "LoanSet",
+      "tipo": "LoanSet",
+      "conta": "r99pUKbCxTxY329YgT9Bjwp5wDBWWY2ZjH",
+      "hash": "75309738922352E3B00B0C0C8DAD0545EEB47C9FF359528AC76B2E1647FF37D7",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 314708,
+      "validada": true
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "a verificação da política (espelho fora do ledger) recusaria o Tomador na submissão",
+      "ok": true,
+      "detalhe": "tecNO_PERMISSION"
+    },
+    {
+      "descricao": "principal transferido ao Tomador sem credencial válida",
+      "ok": true,
+      "detalhe": {
+        "delta_drops": 2000000
+      }
+    }
+  ],
+  "objetos": {
+    "fixture": {
+      "depositor_domain": "C9E69341DC656FF96B9A316F58C4AE9CD831E00F784FC77CF1070F4D6381F02E",
+      "borrower_domain": "962949BE081E231EBF43D4C5DA162ED4A04E4DE53E3832DF1E0ACF404DC00CC1",
+      "vault_id": "EC79E99688EB3EADFE7A43B5A020244B770EDC30FB6F96A11015DB228A59BE91",
+      "broker_id": "87CFE2C260FD40A94C0D27CF12F46A331DD4F3AFCAEA60FE4282845C55F768CB",
+      "subscription": 849937671,
+      "evidencia": "FIXTURE.json"
+    },
+    "credenciais_do_tomador_antes": [
+      {
+        "issuer": "rLmikk8ZKfC8dPJZpnLZYu69J4uA1Mzs5h",
+        "credential_type": "PISTIS:DEPOSITOR:v1",
+        "aceita": true,
+        "expiration": null
+      }
+    ],
+    "verificacao_aplicacao_na_proposta": "tecNO_PERMISSION",
+    "verificacao_aplicacao_na_submissao": "tecNO_PERMISSION",
+    "LoanSet": {
+      "antes": {
+        "saldo_tomador_drops": 98999998,
+        "loans_do_tomador": [],
+        "loan_broker": {
+          "LoanSequence": 7,
+          "OwnerCount": 6,
+          "DebtTotal": "12000000"
+        }
+      },
+      "depois": {
+        "saldo_tomador_drops": 100999998,
+        "loans_do_tomador": [
+          "7215F41AF066819C34E2A2C400BD9EF3A2A2E5DA8495C5F17D5218A905978718"
+        ],
+        "loan_broker": {
+          "LoanSequence": 8,
+          "OwnerCount": 7,
+          "DebtTotal": "14000000"
+        }
+      },
+      "loan_criado": "7215F41AF066819C34E2A2C400BD9EF3A2A2E5DA8495C5F17D5218A905978718",
+      "campos": {
+        "LoanBrokerID": "87CFE2C260FD40A94C0D27CF12F46A331DD4F3AFCAEA60FE4282845C55F768CB",
+        "Counterparty": "raHwj6N3nysBqnhCoAMyb5LfMgv1VxjMQ9",
+        "PrincipalRequested": "2000000"
+      },
+      "loan": {
+        "Borrower": "raHwj6N3nysBqnhCoAMyb5LfMgv1VxjMQ9",
+        "Flags": 0,
+        "GracePeriod": 60,
+        "LedgerEntryType": "Loan",
+        "LoanBrokerID": "87CFE2C260FD40A94C0D27CF12F46A331DD4F3AFCAEA60FE4282845C55F768CB",
+        "LoanBrokerNode": "0",
+        "LoanSequence": 7,
+        "NextPaymentDueDate": 849937921,
+        "OwnerNode": "0",
+        "PaymentInterval": 60,
+        "PaymentRemaining": 1,
+        "PeriodicPayment": "2000000",
+        "PreviousTxnID": "75309738922352E3B00B0C0C8DAD0545EEB47C9FF359528AC76B2E1647FF37D7",
+        "PreviousTxnLgrSeq": 314708,
+        "PrincipalOutstanding": "2000000",
+        "StartDate": 849937861,
+        "TotalValueOutstanding": "2000000",
+        "index": "7215F41AF066819C34E2A2C400BD9EF3A2A2E5DA8495C5F17D5218A905978718"
+      }
+    },
+    "par_no_loan": {
+      "CredentialIssuer": null,
+      "CredentialType": null
+    }
+  },
+  "observacoes": [
+    "LoanSet na fase de investimento (SubscriptionDate 849937671)."
+  ],
+  "nos": {
+    "endpoint": {
+      "ledger_index": 314709,
+      "ledger_hash": "CAA71C2773A69EFBF952A7174448B6C11575F9A6BC590024C307B57A8DA94841",
+      "close_time": 849937853
+    }
+  },
+  "inicio": "2026-12-07T05:45:42.167768+00:00",
+  "fim": "2026-12-07T05:50:58.905910+00:00"
+}

@@ -6,6 +6,7 @@ objetos Wallet em memória e nunca são serializados.
 
 import json
 from datetime import datetime, timezone
+from time import monotonic
 
 from tests.scenarios.ledger import APPLIED_PREFIXES, Ledger, RpcError
 
@@ -39,21 +40,25 @@ class Context:
         return self.wallets[name].address
 
     # Transações ---------------------------------------------------------
-    def _record(self, label, tx, code, tx_hash, result=None):
+    def _record(self, label, tx, code, tx_hash, result=None, latency=None):
         entry = {"etapa": label, "tipo": tx["TransactionType"], "conta": tx["Account"],
                  "hash": tx_hash, "codigo": code,
                  "ledger_index": result.get("ledger_index") if result else None,
-                 "validada": bool(result and result.get("validated"))}
+                 "validada": bool(result and result.get("validated")),
+                 "taxa_drops": int(tx["Fee"]) if "Fee" in tx else None,
+                 "latencia_s": latency}
         self.transactions.append(entry)
         return {"code": code, "hash": tx_hash, "meta": (result or {}).get("meta", {}),
                 "ledger_index": entry["ledger_index"], "tx": tx}
 
     def submit_signed(self, label, tx):
+        started = monotonic()
         engine, tx_hash = self.ledger.submit(tx)
         if not engine.startswith(APPLIED_PREFIXES):
             return self._record(label, tx, engine, tx_hash)
         result = self.ledger.wait(tx_hash)
-        return self._record(label, tx, result["meta"]["TransactionResult"], tx_hash, result)
+        return self._record(label, tx, result["meta"]["TransactionResult"], tx_hash, result,
+                            round(monotonic() - started, 2))
 
     def send(self, label, tx, wallet_name, expect="tesSUCCESS"):
         outcome = self.submit_signed(label, self.ledger.sign(tx, self.w(wallet_name)))

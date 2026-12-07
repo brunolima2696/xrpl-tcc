@@ -1,0 +1,139 @@
+{
+  "id": "C01",
+  "descricao": "O Tomador não possui credencial. Fluxo de referência com apenas essa condição alterada.",
+  "criterio": "Aplicação vinculante.",
+  "rede": "devnet",
+  "endpoint": "https://s.devnet.rippletest.net:51234",
+  "condicao_alterada": "O Tomador não possui credencial.",
+  "esperado": "tesSUCCESS",
+  "obtido": "tesSUCCESS",
+  "passou": true,
+  "contas": {
+    "emissor_1": {
+      "address": "rLmikk8ZKfC8dPJZpnLZYu69J4uA1Mzs5h",
+      "public_key": "ED1A7C5CCF647B04AC9DF91A51850EBCB501E80DFD7E561C85366098FF2FCDA4EE"
+    },
+    "emissor_2": {
+      "address": "rs49dH8enoApHHUfhEfRBUMX5GqzHgXsfY",
+      "public_key": "ED6EF82E1D44A258A24DF1F17A4D326213B4D1878410EB11D6EB97B90A9644BEB0"
+    },
+    "loan_broker": {
+      "address": "r99pUKbCxTxY329YgT9Bjwp5wDBWWY2ZjH",
+      "public_key": "EDC89ECCCB32218CB8AE180E3D806BD4E1298C222AC3B75B336A2F3A671124ACE7"
+    },
+    "depositante": {
+      "address": "rE7bw4vCMrunY7wqzJg66G3L7ZNSceKTrb",
+      "public_key": "ED84F6E47C145C8BEC37EA1CCB231E9984F1D0A29FC76ABB86B3BDCFAE31B84277"
+    },
+    "emissor_externo": {
+      "address": "rsMNuBjrany3uBPX3fsfd4LPZtzQt7JMby",
+      "public_key": "ED1D87701B97ABAE73A4DD680328E83687F9743452A5DC300A97AE445672358AD2"
+    },
+    "tomador": {
+      "address": "rJ57m5ZmWaabL7oqpxt4vkNHZ8Zc6zX6pv",
+      "public_key": "EDB0C5E734BCB62478AAD2F77BEAB80148AFCA9C1601168CF54419681147FD1DF9"
+    }
+  },
+  "transacoes": [
+    {
+      "etapa": "LoanSet",
+      "tipo": "LoanSet",
+      "conta": "r99pUKbCxTxY329YgT9Bjwp5wDBWWY2ZjH",
+      "hash": "E166E06E043913309827FED88F4E8DA87B1CE5523F7674C47FB8AF8D30C4DEFD",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 314657,
+      "validada": true
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "a verificação da política (espelho fora do ledger) recusaria o Tomador na submissão",
+      "ok": true,
+      "detalhe": "tecNO_PERMISSION"
+    },
+    {
+      "descricao": "principal transferido ao Tomador sem credencial válida",
+      "ok": true,
+      "detalhe": {
+        "delta_drops": 2000000
+      }
+    }
+  ],
+  "objetos": {
+    "fixture": {
+      "depositor_domain": "C9E69341DC656FF96B9A316F58C4AE9CD831E00F784FC77CF1070F4D6381F02E",
+      "borrower_domain": "962949BE081E231EBF43D4C5DA162ED4A04E4DE53E3832DF1E0ACF404DC00CC1",
+      "vault_id": "EC79E99688EB3EADFE7A43B5A020244B770EDC30FB6F96A11015DB228A59BE91",
+      "broker_id": "87CFE2C260FD40A94C0D27CF12F46A331DD4F3AFCAEA60FE4282845C55F768CB",
+      "subscription": 849937671,
+      "evidencia": "FIXTURE.json"
+    },
+    "credenciais_do_tomador_antes": [],
+    "verificacao_aplicacao_na_proposta": "tecNO_PERMISSION",
+    "verificacao_aplicacao_na_submissao": "tecNO_PERMISSION",
+    "LoanSet": {
+      "antes": {
+        "saldo_tomador_drops": 100000000,
+        "loans_do_tomador": [],
+        "loan_broker": {
+          "LoanSequence": 1,
+          "OwnerCount": null,
+          "DebtTotal": null
+        }
+      },
+      "depois": {
+        "saldo_tomador_drops": 102000000,
+        "loans_do_tomador": [
+          "4BF32122A66A2F4E66CDAE35F6D8414A5798EC648664388044AD42FCBA4583F3"
+        ],
+        "loan_broker": {
+          "LoanSequence": 2,
+          "OwnerCount": 1,
+          "DebtTotal": "2000000"
+        }
+      },
+      "loan_criado": "4BF32122A66A2F4E66CDAE35F6D8414A5798EC648664388044AD42FCBA4583F3",
+      "campos": {
+        "LoanBrokerID": "87CFE2C260FD40A94C0D27CF12F46A331DD4F3AFCAEA60FE4282845C55F768CB",
+        "Counterparty": "rJ57m5ZmWaabL7oqpxt4vkNHZ8Zc6zX6pv",
+        "PrincipalRequested": "2000000"
+      },
+      "loan": {
+        "Borrower": "rJ57m5ZmWaabL7oqpxt4vkNHZ8Zc6zX6pv",
+        "Flags": 0,
+        "GracePeriod": 60,
+        "LedgerEntryType": "Loan",
+        "LoanBrokerID": "87CFE2C260FD40A94C0D27CF12F46A331DD4F3AFCAEA60FE4282845C55F768CB",
+        "LoanBrokerNode": "0",
+        "LoanSequence": 1,
+        "NextPaymentDueDate": 849937762,
+        "OwnerNode": "0",
+        "PaymentInterval": 60,
+        "PaymentRemaining": 1,
+        "PeriodicPayment": "2000000",
+        "PreviousTxnID": "E166E06E043913309827FED88F4E8DA87B1CE5523F7674C47FB8AF8D30C4DEFD",
+        "PreviousTxnLgrSeq": 314657,
+        "PrincipalOutstanding": "2000000",
+        "StartDate": 849937702,
+        "TotalValueOutstanding": "2000000",
+        "index": "4BF32122A66A2F4E66CDAE35F6D8414A5798EC648664388044AD42FCBA4583F3"
+      }
+    },
+    "par_no_loan": {
+      "CredentialIssuer": null,
+      "CredentialType": null
+    }
+  },
+  "observacoes": [
+    "LoanSet na fase de investimento (SubscriptionDate 849937671)."
+  ],
+  "nos": {
+    "endpoint": {
+      "ledger_index": 314658,
+      "ledger_hash": "4A93F4CDEB950F9EEDA2A44FEAA0B91A8363DABAD7D6CE2C3026B35332A6B0F4",
+      "close_time": 849937700
+    }
+  },
+  "inicio": "2026-12-07T05:44:25.513706+00:00",
+  "fim": "2026-12-07T05:48:21.856317+00:00"
+}

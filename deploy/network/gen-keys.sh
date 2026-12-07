@@ -7,10 +7,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PROFILE="${1:?uso: ./gen-keys.sh baseline}"
+PROFILE="${1:?uso: ./gen-keys.sh baseline|v12}"
 IMAGE="${XRPLD_IMAGE:-ghcr.io/brunolima2696/xrpld@sha256:289c42c4a56c99e77e9d2c1af282a560d9dcbc01a0b51676c6d98641c24b5622}"
 case "$PROFILE" in
   baseline) NETWORK_ID=778; VALIDATORS=(val-1 val-2 val-3); OBSERVERS=() ;;
+  v12) NETWORK_ID=779; VALIDATORS=(val-1 val-2 val-3); OBSERVERS=() ;;
   *) echo "perfil desconhecido: $PROFILE" >&2; exit 1 ;;
 esac
 OUT="nodes-$PROFILE"
@@ -51,9 +52,13 @@ amendments = {
     "PistisLending": "9A2A9E9A873B720E10EDD64A2677B5AE1C40CA7A72756A05DDC71463FD5C249C",
 }
 veto = ""
-if profile == "baseline":
+if profile in ("baseline", "v12"):
     # O fork vota DefaultYes no PistisLending: sem o veto, o gênese (--start) já nasce com ele ligado.
     veto = f"\n[veto_amendments]\n{amendments.pop('PistisLending')} PistisLending\n"
+if profile == "v12":
+    # XLS-66.7.2 (Private Loan Broker); a V1_2 exige a V1_1.
+    amendments["LendingProtocolV1_1"] = "A360E2BFD775A5B0DCE1C36C16DF31B72735A57584FD163655D2F9564F8E7AC8"
+    amendments["LendingProtocolV1_2"] = "5AE2B8F0B54FFB81E7B27BD7005C8401D9555E4F399369CA22D041F22815C824"
 template = pathlib.Path("node.cfg.template").read_text()
 keys = {}
 for n in validators:

@@ -1,0 +1,45 @@
+name: pistis-v12
+
+# Rede do XLS-66.7.2 (network_id 779): mesma topologia da linha de base (3 validadores na vps),
+# com LendingProtocolV1_1 e LendingProtocolV1_2 e sem o PistisLending. Usa a imagem construída sobre
+# o develop do rippled (o código Pistis fica inerte sem o amendment). RPC do val-1 em 127.0.0.1:7005.
+
+x-node: &node
+  image: ${XRPLD_IMAGE_V12:-xrpld:pistis-on-develop-slim}
+  restart: unless-stopped
+  command: ["--conf=/etc/xrpld/xrpld.cfg", "${XRPLD_BOOT:---load}"]
+  cpus: 0.4
+  mem_limit: 1024m
+  networks: [v12]
+  healthcheck:
+    test: ["CMD", "/usr/local/bin/xrpld", "--conf=/etc/xrpld/xrpld.cfg", "server_info"]
+    interval: 10s
+    timeout: 5s
+    retries: 30
+    start_period: 30s
+
+services:
+  val-1:
+    <<: *node
+    container_name: v12-val-1
+    hostname: val-1
+    ports: ["127.0.0.1:7005:5005"]
+    volumes: [./nodes-v12/val-1:/etc/xrpld:ro, val-1-data:/var/lib/xrpld]
+  val-2:
+    <<: *node
+    container_name: v12-val-2
+    hostname: val-2
+    volumes: [./nodes-v12/val-2:/etc/xrpld:ro, val-2-data:/var/lib/xrpld]
+  val-3:
+    <<: *node
+    container_name: v12-val-3
+    hostname: val-3
+    volumes: [./nodes-v12/val-3:/etc/xrpld:ro, val-3-data:/var/lib/xrpld]
+
+networks:
+  v12: {}
+
+volumes:
+  val-1-data:
+  val-2-data:
+  val-3-data:

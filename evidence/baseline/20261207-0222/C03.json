@@ -1,0 +1,290 @@
+{
+  "id": "C03",
+  "descricao": "A credencial está expirada. Fluxo de referência com apenas essa condição alterada. Na rede PoC, confere também que o tecEXPIRED apaga a credencial.",
+  "criterio": "Aplicação vinculante.",
+  "rede": "baseline",
+  "endpoint": "http://127.0.0.1:6005",
+  "condicao_alterada": "A credencial está expirada.",
+  "esperado": "tesSUCCESS",
+  "obtido": "tesSUCCESS",
+  "passou": true,
+  "contas": {
+    "emissor_1": {
+      "address": "rJp6zNFpB346XSCaZ1aVLASm1kB68M9h26",
+      "public_key": "ED3CEE2A79BF76AF56A72D8D7F8B439A3B1FCF7B4A5766758437D18FADB43AC713"
+    },
+    "emissor_2": {
+      "address": "rM6Hc9LxtRrCBJekNAzpiTTjfvS8Af9qhv",
+      "public_key": "ED5981A8D81A761F27784FAF477AE38C40C4F07D396B4B9456A6BF75113B25CB59"
+    },
+    "loan_broker": {
+      "address": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "public_key": "EDC661A6CBC95DFCB9EEE46EE2D9D90929A36851F09350A863AEF7BF9B00E0432E"
+    },
+    "depositante": {
+      "address": "rpguEjfUadtU7w7WJ6Cw91QvXN4EvWJzVV",
+      "public_key": "EDDC840C59344A894D949989F5A9FC71CE74E290945EE7893C2C98BD4F2499C549"
+    },
+    "tomador": {
+      "address": "rB1uqEk1iYhNngYKuZPoUAvZGWKXjdLgrf",
+      "public_key": "EDD9D06145B7C923148855C36907255E31CB3D4B1ED7F3AB06AEE25B96981CEF27"
+    }
+  },
+  "transacoes": [
+    {
+      "etapa": "financiar emissor_1",
+      "tipo": "Payment",
+      "conta": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+      "hash": "5B890A061D8F5AAC9A2AFCE7710BE7D64D9FBC39480D497B7054A26CBEA09BED",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 364,
+      "validada": true
+    },
+    {
+      "etapa": "financiar emissor_2",
+      "tipo": "Payment",
+      "conta": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+      "hash": "7751C932D916D6AE796207122A7091BBD6F1616D5A082A550B5CDC48BEC65B27",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 364,
+      "validada": true
+    },
+    {
+      "etapa": "financiar loan_broker",
+      "tipo": "Payment",
+      "conta": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+      "hash": "0150ACC77140E775917F602787F824B5EA0FC0DCF5ED6F39DDFDFD9EC1EB036E",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 364,
+      "validada": true
+    },
+    {
+      "etapa": "financiar depositante",
+      "tipo": "Payment",
+      "conta": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+      "hash": "E48DF8750875BBF4388071DF13E772640A89DEDD43E3FB5DCA8C955FCC523C2F",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 364,
+      "validada": true
+    },
+    {
+      "etapa": "financiar tomador",
+      "tipo": "Payment",
+      "conta": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+      "hash": "D46071E40F512618BCF1EE693FABA27469074CC075E458EB9BAA7ECC99F7FEE6",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 364,
+      "validada": true
+    },
+    {
+      "etapa": "domínio de Depositantes",
+      "tipo": "PermissionedDomainSet",
+      "conta": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "hash": "60E327CEFD43E592BD47B3340D6A7319B93D91C84903A5A0A20D5CF65A8AE773",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 366,
+      "validada": true
+    },
+    {
+      "etapa": "domínio de Tomadores",
+      "tipo": "PermissionedDomainSet",
+      "conta": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "hash": "705F8273AFF16ED9A1BBA873E7123480B80DC191A60752F315893EFDBAEC3D4A",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 366,
+      "validada": true
+    },
+    {
+      "etapa": "emissor_1 emite DEPOSITOR para depositante",
+      "tipo": "CredentialCreate",
+      "conta": "rJp6zNFpB346XSCaZ1aVLASm1kB68M9h26",
+      "hash": "3425797A2216A14810414609CE28DC0E1B383E6FE80F21EA667261C4A31D673F",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 366,
+      "validada": true
+    },
+    {
+      "etapa": "depositante aceita DEPOSITOR",
+      "tipo": "CredentialAccept",
+      "conta": "rpguEjfUadtU7w7WJ6Cw91QvXN4EvWJzVV",
+      "hash": "8CA36EF0BE53DC79450661935D766D6A1E5A28BA7C18B279C9731A5C539A7E73",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 367,
+      "validada": true
+    },
+    {
+      "etapa": "VaultCreate",
+      "tipo": "VaultCreate",
+      "conta": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "hash": "4077D0D48D7B405C2940B1DE0A17815D26A77B6D6E95D707ADEFDAF58CF39101",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 368,
+      "validada": true
+    },
+    {
+      "etapa": "LoanBrokerSet",
+      "tipo": "LoanBrokerSet",
+      "conta": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "hash": "38732901C3D0BBE7FCB14A5FD7943BF144F9462C0DC8740F091F2BB531363352",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 370,
+      "validada": true
+    },
+    {
+      "etapa": "VaultDeposit",
+      "tipo": "VaultDeposit",
+      "conta": "rpguEjfUadtU7w7WJ6Cw91QvXN4EvWJzVV",
+      "hash": "138D004D9192DE12320E95B624A5298B0A1AEE6AF4A2F1207F2DDD4D70A38311",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 370,
+      "validada": true
+    },
+    {
+      "etapa": "LoanBrokerCoverDeposit",
+      "tipo": "LoanBrokerCoverDeposit",
+      "conta": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "hash": "BBCEBA0E278D90C45419A1C887A5125AE4EC412916049D8A453B54085D2F7333",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 372,
+      "validada": true
+    },
+    {
+      "etapa": "emissor_1 emite PISTIS:CREDIT-ELIG:B:v1 para tomador",
+      "tipo": "CredentialCreate",
+      "conta": "rJp6zNFpB346XSCaZ1aVLASm1kB68M9h26",
+      "hash": "90A4DC48175EA4D5F25276774E158236A8DE0BBACDFB783D8046465B3DD26B12",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 374,
+      "validada": true
+    },
+    {
+      "etapa": "tomador aceita PISTIS:CREDIT-ELIG:B:v1",
+      "tipo": "CredentialAccept",
+      "conta": "rB1uqEk1iYhNngYKuZPoUAvZGWKXjdLgrf",
+      "hash": "120F0AFC1C435298273DDAF87537AFCE669B1358DAC739458222AE876445C315",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 376,
+      "validada": true
+    },
+    {
+      "etapa": "LoanSet",
+      "tipo": "LoanSet",
+      "conta": "rDJk7cjBja3TgaHDqvpkTVPVangNWx4Ra",
+      "hash": "E74F29B706AD15A6958C3FA4BF6885EA0C918C334B2851C115208B58D067BE70",
+      "codigo": "tesSUCCESS",
+      "ledger_index": 381,
+      "validada": true
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "a verificação da política (espelho fora do ledger) recusaria o Tomador na submissão",
+      "ok": true,
+      "detalhe": "tecEXPIRED"
+    },
+    {
+      "descricao": "principal transferido ao Tomador sem credencial válida",
+      "ok": true,
+      "detalhe": {
+        "delta_drops": 100000000
+      }
+    },
+    {
+      "descricao": "todos os nós concordam no hash do ledger 381",
+      "ok": true,
+      "detalhe": {
+        "val-1": "1AB53D857B0D6F67C11648313F156A849707B8B64E043666F75A1B6ABE32E993"
+      }
+    }
+  ],
+  "objetos": {
+    "fixture": {
+      "depositor_domain": "93A4F385AE76791BF39C528156F80A00CBD01FBC10EFA75E5B0F246541FA0BEF",
+      "borrower_domain": "6983FAC455F34CEAF658A72C930D72A6C042522366D18AD3681C430B0C4B7096",
+      "vault_id": "95946C048AC96B8405CE6146A01B412227DEAF660E31EAABC0B60167A18396C6",
+      "broker_id": "91917573130EB16FC283C4D32BED58717FF10008B00752514AA783760A6BFE74",
+      "subscription": null
+    },
+    "expiration": 849936271,
+    "credenciais_do_tomador_antes": [
+      {
+        "issuer": "rJp6zNFpB346XSCaZ1aVLASm1kB68M9h26",
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+        "aceita": true,
+        "expiration": 849936271
+      }
+    ],
+    "verificacao_aplicacao_na_proposta": "tecEXPIRED",
+    "verificacao_aplicacao_na_submissao": "tecEXPIRED",
+    "LoanSet": {
+      "antes": {
+        "saldo_tomador_drops": 9999999990,
+        "loans_do_tomador": [],
+        "loan_broker": {
+          "LoanSequence": 1,
+          "OwnerCount": null,
+          "DebtTotal": null
+        }
+      },
+      "depois": {
+        "saldo_tomador_drops": 10099999990,
+        "loans_do_tomador": [
+          "A90BC7949B1A0CA1E1BC40F3DEF261830452DDBBE536DE001A4791B0DF29D4A7"
+        ],
+        "loan_broker": {
+          "LoanSequence": 2,
+          "OwnerCount": 1,
+          "DebtTotal": "100000000"
+        }
+      },
+      "loan_criado": "A90BC7949B1A0CA1E1BC40F3DEF261830452DDBBE536DE001A4791B0DF29D4A7",
+      "campos": {
+        "LoanBrokerID": "91917573130EB16FC283C4D32BED58717FF10008B00752514AA783760A6BFE74",
+        "Counterparty": "rB1uqEk1iYhNngYKuZPoUAvZGWKXjdLgrf",
+        "PrincipalRequested": "100000000"
+      },
+      "loan": {
+        "Borrower": "rB1uqEk1iYhNngYKuZPoUAvZGWKXjdLgrf",
+        "Flags": 0,
+        "GracePeriod": 3600,
+        "LedgerEntryType": "Loan",
+        "LoanBrokerID": "91917573130EB16FC283C4D32BED58717FF10008B00752514AA783760A6BFE74",
+        "LoanBrokerNode": "0",
+        "LoanSequence": 1,
+        "NextPaymentDueDate": 850022690,
+        "OwnerNode": "0",
+        "PaymentInterval": 86400,
+        "PaymentRemaining": 1,
+        "PeriodicPayment": "100000000",
+        "PreviousTxnID": "E74F29B706AD15A6958C3FA4BF6885EA0C918C334B2851C115208B58D067BE70",
+        "PreviousTxnLgrSeq": 381,
+        "PrincipalOutstanding": "100000000",
+        "StartDate": 849936290,
+        "TotalValueOutstanding": "100000000",
+        "index": "A90BC7949B1A0CA1E1BC40F3DEF261830452DDBBE536DE001A4791B0DF29D4A7"
+      }
+    },
+    "par_no_loan": {
+      "CredentialIssuer": null,
+      "CredentialType": null
+    }
+  },
+  "observacoes": [
+    "expiração da credencial: close_time validado 849936272 > 849936271"
+  ],
+  "nos": {
+    "ultimo_validado": {
+      "val-1": {
+        "ledger_index": 381,
+        "ledger_hash": "1AB53D857B0D6F67C11648313F156A849707B8B64E043666F75A1B6ABE32E993",
+        "close_time": 849936281
+      }
+    },
+    "indice_comum": 381,
+    "hash_no_indice_comum": {
+      "val-1": "1AB53D857B0D6F67C11648313F156A849707B8B64E043666F75A1B6ABE32E993"
+    }
+  },
+  "inicio": "2026-12-07T05:23:43.214094+00:00",
+  "fim": "2026-12-07T05:24:42.462269+00:00"
+}
