@@ -347,7 +347,11 @@ def consult_portfolio(ctx, values):
                                         "methodology": methodology, "methodology_error": methodology_error})
         attesters[account] = item
 
-    broker_id = ctx.state.read().get("loan_broker_id") if not values.get("loan_broker_id") else values["loan_broker_id"]
+    # In service mode the Depositor reads the LoanBroker id from the Loan Broker's public state.
+    try:
+        broker_id = ctx.identifier(values, "loan_broker_id")
+    except ValueError:
+        broker_id = None
     broker = entry(index=broker_id) if broker_id else None
     loans = []
     if broker and broker.get("VaultID") == vault["vault_id"]:
