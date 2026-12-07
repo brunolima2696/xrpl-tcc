@@ -26,7 +26,7 @@ OPERATIONS = {
     )},
     "depositante": {name: getattr(depositante, name) for name in (
         "request_credential", "list_vcs", "request_attestation", "pending_credentials", "active_credentials",
-        "accept_credential", "deposit", "withdraw", "consult_vault",
+        "accept_credential", "deposit", "withdraw", "consult_vault", "consult_portfolio",
     )},
     "tomador": {name: getattr(tomador, name) for name in (
         "request_credential", "list_vcs", "request_attestation", "pending_credentials", "active_credentials",

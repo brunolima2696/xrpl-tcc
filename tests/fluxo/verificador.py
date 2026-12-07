@@ -24,7 +24,9 @@ Cenários:
   S4 rebaixamento: VC reemitida com limite menor; a antiga é recusada pelo Verificador e pelo Loan Broker;
   S5 revogação: Emissor revoga, sync_attestations apaga a Credential e o ledger recusa o LoanSet;
   S6 Emissor fora da política do Verificador: atestação recusada;
-  S7 Credential emitida direto por quem não está no domínio: o ledger recusa o LoanSet.
+  S7 Credential emitida direto por quem não está no domínio: o ledger recusa o LoanSet;
+  P01-P03 confidencialidade do fluxo de referência (VC com limite de 437 XRP e prazo de 157 dias);
+  D1 consulta do Depositante: política, Verificador, Emissores e recibo de cada empréstimo.
 
 Evidências: evidence/verificador/<AAAAMMDD-HHMM>/<ID>.json e summary.md (endereços e chaves públicas;
 nenhuma seed ou chave privada).
@@ -636,6 +638,190 @@ def s7_direct_credential(flow, sc):
     flow.bypass_loan_set(sc, "LoanSet sem o gate com Credential do Emissor", borrower3)
 
 
+
+# Confidencialidade (P01-P03) e consulta do Depositante (D1) ---------------------------------------
+
+# Valores da avaliação do fluxo de referência: distintos dos tetos e prazos publicados na metodologia,
+# para que a busca de P01 não confunda um valor da avaliação com um parâmetro público.
+P_LIMIT, P_TERM, P_DATE = "437", 157, "2026-11-23"
+ASSESSMENT_KEYS = {"recommendedLimit", "maxTermDays", "assessmentDate"}
+ASSESSMENT_VALUES = {P_LIMIT, str(int(P_LIMIT) * 1_000_000), str(P_TERM), P_DATE}
+HEX_FIELDS = {"DIDDocument", "URI", "Data", "MemoData", "CredentialType"}
+
+
+def decode_hex_fields(obj):
+    """Hex fields (DID document, URI, type) become text, so the search sees their content."""
+    if isinstance(obj, dict):
+        out = {}
+        for key, value in obj.items():
+            if key in HEX_FIELDS and isinstance(value, str):
+                try:
+                    text = bytes.fromhex(value).decode("utf-8")
+                    value = json.loads(text) if text[:1] in "{[" else text
+                except (ValueError, UnicodeDecodeError):
+                    pass
+            out[key] = decode_hex_fields(value)
+        return out
+    if isinstance(obj, list):
+        return [decode_hex_fields(v) for v in obj]
+    return obj
+
+
+def assessment_hits(obj, path="$"):
+    """Paths where an assessment field name or value appears (exact leaf, or delimited inside text)."""
+    import re
+    hits = []
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if key in ASSESSMENT_KEYS:
+                hits.append(f"{path}.{key} (campo)")
+            hits += assessment_hits(value, f"{path}.{key}")
+    elif isinstance(obj, list):
+        for i, value in enumerate(obj):
+            hits += assessment_hits(value, f"{path}[{i}]")
+    elif isinstance(obj, bool) or obj is None:
+        pass
+    elif isinstance(obj, int):
+        if str(obj) in ASSESSMENT_VALUES:
+            hits.append(f"{path} = {obj}")
+    elif isinstance(obj, str):
+        for value in ASSESSMENT_VALUES:
+            if obj == value or re.search(rf"(?<![0-9A-Za-z]){re.escape(value)}(?![0-9A-Za-z])", obj):
+                hits.append(f"{path} contém {value}")
+    return hits
+
+
+def p01_exposure(flow, sc):
+    request = flow.op(sc, "tomador", "request_credential", {"credential_type": TYPE_B})["request"]
+    issued = flow.op(sc, "emissor_de_credenciais", "issue_credential",
+                     {"request_id": request["id"], "recommended_limit": P_LIMIT,
+                      "max_term_days": str(P_TERM), "assessment_date": P_DATE})
+    vc_id = issued["vc_id"]
+    flow.vcs["tomador_p"] = vc_id
+    attested = attest(flow, sc, "tomador", vc_id)
+    sc.check("Verificador atesta a VC do fluxo de referência (tesSUCCESS)",
+             attested["transaction_result"] == "tesSUCCESS", summary_of(attested))
+    flow.op(sc, "tomador", "accept_credential", {"credential_type": TYPE_B})
+    verified = present_to_broker(flow, sc, vc_id)["underwriting"]
+    flow.vcs["tomador_p_underwriting"] = verified
+    proposal = flow.op(sc, "loan_broker", "prepare_loan", {"principal": "100", **LOAN_TERMS})["proposal"]
+    signed = flow.op(sc, "tomador", "sign_submit_loan", {"proposal_id": proposal["id"],
+                                                         "proposal_fingerprint": proposal["fingerprint"]})
+    sc.check("LoanSet do fluxo de referência validado (tesSUCCESS), empréstimo mantido ativo",
+             signed["result"] == "tesSUCCESS", summary_of(signed))
+    flow.vcs["tomador_p_loan"] = signed["loan_id"]
+
+    state = flow.ctx.state.read()
+    ledger = flow.ctx.ledger
+    artifacts = {"Vault": flow.entry(state["vault_id"]), "LoanBroker": flow.entry(state["loan_broker_id"]),
+                 "Loan": flow.entry(signed["loan_id"]),
+                 "Credential": flow.credential(flow.address("tomador"), flow.address("verificador"), TYPE_B)}
+    for role in ROLES:
+        artifacts[f"DID {role}"] = ledger.rpc("ledger_entry", did=flow.address(role), ledger_index="validated")["node"]
+    for role in ("tomador", "loan_broker", "verificador", "emissor_de_credenciais"):
+        artifacts[f"transações de {role}"] = ledger.rpc("account_tx", account=flow.address(role),
+                                                        ledger_index_min=-1, ledger_index_max=-1,
+                                                        limit=400)["transactions"]
+    uri, receipt = flow.receipt_of(artifacts["Credential"])
+    artifacts["recibo"] = receipt
+    for role, getter in (("verificador", dids.verifier_policy_uri), ("emissor_de_credenciais", dids.methodology_uri),
+                         ("emissor_de_credenciais", dids.status_list_uri)):
+        document = dids.resolve(flow.ctx, flow.address(role))["document"]
+        target = getter(document)
+        artifacts[f"documento {target.rsplit('/', 1)[-1][:12]} de {role}"] = dids.documents(flow.ctx).fetch(target)
+    hits = {name: assessment_hits(decode_hex_fields(value)) for name, value in artifacts.items()}
+    hits = {name: found for name, found in hits.items() if found}
+    sc.objects["artefatos_inspecionados"] = sorted(artifacts)
+    sc.objects["valores_procurados"] = sorted(ASSESSMENT_VALUES) + sorted(ASSESSMENT_KEYS)
+    sc.objects["ocorrencias"] = hits
+    sc.check(f"nenhum valor da avaliação em {len(artifacts)} artefatos públicos (objetos, DIDs, transações, "
+             "recibo, política, metodologia e lista de status)", not hits, hits)
+    kind = (artifacts["Credential"] or {}).get("CredentialType")
+    sc.check("a classe aparece apenas como CredentialType, exposta por desenho",
+             kind == text_hex(TYPE_B), kind)
+
+
+def p02_uri_receipt(flow, sc):
+    from src.pistis.infrastructure.documents import Documents, digest, encode
+    node = flow.credential(flow.address("tomador"), flow.address("verificador"), TYPE_B)
+    uri, receipt = flow.receipt_of(node)
+    sc.check("o URI da Credential conduz a um recibo de atestação",
+             "PistisAttestationReceipt" in receipt.get("type", []), {"uri": uri, "type": receipt.get("type")})
+    sc.check("o recibo não contém campo nem valor da avaliação", not assessment_hits(receipt),
+             assessment_hits(receipt))
+    record, vc = credentials.holder_vc(flow.ctx, "tomador", {"vc_id": flow.vcs["tomador_p"]})
+    stored = next(r for r in credentials.vcs(flow.ctx, "tomador").read() if r["id"] == flow.vcs["tomador_p"])
+    sc.check("a VC fica com o titular apenas cifrada (envelope, sem credentialSubject em claro)",
+             "envelope" in stored and "credentialSubject" not in json.dumps(stored), sorted(stored))
+    value = digest(encode(vc))
+    local = Documents(lambda role: dids.role_directory(flow.ctx, role) / dids.FOLDER, remote=False)
+    published = [role for role in ROLES if local.path(role, value).is_file()]
+    sc.check("a VC não está publicada no endereço derivado de seu conteúdo em nenhum papel", not published,
+             {"digestMultibase": value, "papeis": published})
+    leaked = []
+    for role in ROLES:
+        folder = dids.role_directory(flow.ctx, role) / dids.FOLDER
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            found = assessment_hits(json.loads(path.read_text(encoding="utf-8")))
+            if found:
+                leaked.append({"papel": role, "documento": path.name, "ocorrencias": found})
+    sc.check("nenhum documento público de nenhum papel contém a avaliação", not leaked, leaked)
+
+
+def p03_presentation(flow, sc):
+    from copy import deepcopy
+    from uuid import uuid4
+    from src.pistis.application import presentations
+    from src.pistis.infrastructure.document_crypto import sign_document
+    verified = flow.vcs["tomador_p_underwriting"]
+    sc.check("o Originador lê na VP o limite e o prazo da avaliação",
+             verified["recommended_limit"] == {"value": P_LIMIT, "currency": "XRP"}
+             and verified["max_term_days"] == P_TERM,
+             {k: verified[k] for k in ("recommended_limit", "max_term_days")})
+    sc.check("a assinatura confere com o DID do Emissor no ledger",
+             verified["vc_issuer"] == flow.address("emissor_de_credenciais"), verified["vc_issuer"])
+    _, vc = credentials.holder_vc(flow.ctx, "tomador", {"vc_id": flow.vcs["tomador_p"]})
+    tampered = deepcopy(vc)
+    tampered["credentialSubject"]["recommendedLimit"]["value"] = "999"
+    holder = dids.did_id(flow.address("tomador"))
+    flow.op(sc, "loan_broker", "issue_challenge")
+    exchange = presentations.request_challenge(flow.ctx, holder, "loan_broker")
+    vp = {"@context": list(presentations.VP_CONTEXT), "id": "urn:uuid:" + str(uuid4()),
+          "type": ["VerifiablePresentation"], "holder": holder, "verifiableCredential": [tampered]}
+    vp = sign_document(vp, flow.ctx.wallet("tomador"), holder + dids.SIGNING_KEY, "authentication",
+                       challenge=exchange["challenge"], domain=exchange["domain"])
+    presentation_id = presentations.deliver_presentation(flow.ctx, vp, "loan_broker")
+    sc.note("VP assinada pelo Tomador com a VC alterada (limite 999 XRP) e prova do Emissor original.")
+    flow.op(sc, "loan_broker", "verify_presentation", {"presentation_id": presentation_id},
+            refused="Prova da VC")
+
+
+def d1_depositor_query(flow, sc):
+    state = flow.ctx.state.read()
+    result = flow.op(sc, "depositante", "consult_portfolio", {"vault_id": state["vault_id"],
+                                                               "loan_broker_id": state["loan_broker_id"]})
+    sc.objects["consulta"] = summary_of(result)
+    pairs = result["policies"]["tomador"]["credentials"]
+    sc.check("política de Tomadores lida do Vault: único emissor on-chain é o Verificador",
+             pairs and all(p["issuer"] == flow.address("verificador") for p in pairs), pairs)
+    attester = next((a for a in result["attesters"] if a["account"] == flow.address("verificador")), None)
+    issuers = (attester or {}).get("issuers", [])
+    sc.check("DID do Verificador resolvido e política obtida pelo serviço #politica",
+             attester is not None and attester.get("policy") is not None, summary_of(attester))
+    emissor = next((i for i in issuers if i["account"] == flow.address("emissor_de_credenciais")), None)
+    sc.check("Emissor aceito pela política com metodologia obtida pelo DID",
+             emissor is not None and emissor.get("methodology") is not None, summary_of(emissor))
+    loan = next((item for item in result["loans"] if item["loan_id"] == flow.vcs["tomador_p_loan"]), None)
+    sc.check("o empréstimo do fluxo de referência aparece com o par (Verificador, classe B)",
+             loan is not None and loan["pair"] == {"issuer": flow.address("verificador"), "credential_type": TYPE_B},
+             summary_of(loan))
+    sc.check("recibo do empréstimo obtido e com prova válida do Verificador",
+             loan is not None and loan.get("receipt") is not None and loan.get("receipt_proof") == "valid",
+             summary_of(loan))
+    sc.check("o recibo identifica o Emissor que avaliou o Tomador",
+             loan is not None and loan.get("emissor_did") == dids.did_id(flow.address("emissor_de_credenciais")),
+             (loan or {}).get("emissor_did"))
+
 SCENARIOS = (
     ("S1", "Preparação: contas, metodologia, lista de status, DIDs, domínios, Vault e LoanBroker", s1_setup),
     ("S2", "Depositante: VC, atestação pelo Verificador, aceite e depósito", s2_depositor),
@@ -644,6 +830,10 @@ SCENARIOS = (
     ("S5", "Revogação: sync_attestations apaga a Credential e o ledger recusa o LoanSet", s5_revocation),
     ("S6", "Emissor fora da política do Verificador", s6_issuer_outside_policy),
     ("S7", "Credential emitida direto por quem não está no domínio", s7_direct_credential),
+    ("P01", "Confidencialidade: nenhum valor da avaliação nos artefatos públicos do fluxo de referência", p01_exposure),
+    ("P02", "Confidencialidade: o URI conduz apenas ao recibo, e a VC não é pública", p02_uri_receipt),
+    ("P03", "Confidencialidade: o Originador lê a VC pela VP e a prova do Emissor protege o conteúdo", p03_presentation),
+    ("D1", "Consulta do Depositante a partir do VaultID", d1_depositor_query),
 )
 
 
