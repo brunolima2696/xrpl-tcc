@@ -10,7 +10,7 @@
 
 </div>
 
-Backend da Prova de Conceito (PoC) do Pistis, executado em serviços por papel e conectado a uma rede privada do XRP Ledger. O backend e os nós são hospedados em instâncias EC2 da AWS; a interface é mantida no repositório [pistis-frontend](https://github.com/brunolima2696/pistis-frontend) e publicada no Netlify. Este documento trata apenas do backend.
+Backend da Prova de Conceito (PoC) do Pistis, executado em serviços por papel e conectado a uma rede privada do XRP Ledger. Os serviços, o validador `val-1` e o observador rodam numa VPS, e os validadores `val-2` a `val-5`, em instâncias EC2 da AWS, um por máquina; a interface é mantida no repositório [pistis-frontend](https://github.com/brunolima2696/pistis-frontend) e publicada no Netlify. Este documento trata apenas do backend.
 
 O protótipo utiliza Vault privado e políticas independentes para Depositantes e Tomadores. A extensão `PistisLending` associa `BorrowerDomainID` ao Vault, valida o credenciamento do Tomador em `LoanSet` e registra `CredentialIssuer` e `CredentialType` no Loan. O `LoanSet` identifica o Vault indiretamente pelo `LoanBrokerID`, sem receber `VaultID`.
 
@@ -31,6 +31,8 @@ O Tomador apresenta também a VC ao Originador, que verifica sua correspondênci
 - [🚀 Instalação](#-instalação)
 - [▶ Como Executar](#-como-executar)
 - [🔌 API](#-api)
+- [💻 Modo local](#-modo-local)
+- [📊 Reproduzir a avaliação do Cap. 5](#-reproduzir-a-avaliação-do-cap-5)
 - [🧹 Limpeza](#-limpeza)
 - [📄 Código-fonte](#-código-fonte)
 
@@ -41,6 +43,8 @@ O Tomador apresenta também a VC ao Originador, que verifica sua correspondênci
 ```text
 xrpl-tcc/
 ├── .github/workflows/             # Testes, imagem dos serviços e implantação
+├── docker/                       # Modo local: nó standalone e fechamento de ledgers
+├── deploy/network/               # Redes privadas 777 (PoC), 778 (linha de base) e 779 (XLS-66.7.2)
 ├── deploy/services/
 │   ├── compose.yaml              # Cinco serviços por papel e volumes próprios
 │   ├── Dockerfile                # Imagem Python do backend
@@ -66,13 +70,15 @@ xrpl-tcc/
 │   ├── tomador/                  # Operações individuais do Tomador
 │   ├── emissor_de_credenciais/    # Operações individuais do Emissor
 │   ├── verificador/              # Operações individuais do Verificador
-│   ├── fluxo/                    # Fluxo ponta a ponta pelos casos de uso
-│   ├── scenarios/                # Cenários de avaliação do protocolo
+│   ├── fluxo/                    # Fluxo ponta a ponta do Verificador (S1–S7, P01–P03, D1)
+│   ├── scenarios/                # Cenários do protocolo (A, C, BASE, X), redes e métricas
 │   ├── unit/                     # Testes unitários sem acesso à rede
 │   ├── data/                     # Configuração e estado próprios dos testes
 │   └── utils/                    # Suporte aos scripts
-├── evidence/                     # Evidências por execução e cenário
+├── evidence/                     # Evidências das execuções citadas na monografia
 ├── docs/                         # Diagramas e documentação de apoio
+├── scripts/project.py            # Rotinas do Makefile do modo local
+├── Makefile                      # Modo local: ambiente, nó, contas e API
 └── requirements.txt              # Versões das bibliotecas Python
 ```
 
@@ -103,7 +109,7 @@ A imagem do backend é publicada no GHCR como `ghcr.io/brunolima2696/pistis-serv
 
 ## Pré-requisitos
 
-- Instância EC2 Linux com Docker e Docker Compose v2, Git, Nginx e certificado HTTPS.
+- Servidor Linux com Docker e Docker Compose v2, Git, Nginx e certificado HTTPS.
 - Rede privada XRPL já configurada, com `PistisLending` e suas dependências habilitados, validadores e observador acessíveis aos serviços.
 - Rede Docker `pistis-network_pistis` disponível no host dos serviços, conforme o Compose versionado.
 - Python com as dependências do projeto para executar ferramentas administrativas e testes.
@@ -143,7 +149,7 @@ O comando cria `deploy/services/env/<papel>.env`, contendo a seed do próprio pa
 
 ## Configurar a implantação
 
-Transfira os arquivos privados para `deploy/services/env/` no host EC2 e crie `deploy/services/.env` com:
+Transfira os arquivos privados para `deploy/services/env/` no host dos serviços e crie `deploy/services/.env` com:
 
 ```dotenv
 PISTIS_IMAGE_TAG=main
@@ -155,7 +161,7 @@ No Compose, confira os endpoints JSON-RPC, os hosts permitidos e o identificador
 
 Instale a configuração de proxy de `deploy/services/nginx/`, ajustando os domínios, e configure os certificados HTTPS. Publique apenas as interfaces necessárias; a API entre serviços, na porta 8090, não deve ser exposta à Internet.
 
-Confira o endereço do servidor, os domínios e os caminhos de instalação no proxy, no workflow e no script de deploy para que correspondam à instância EC2 utilizada. Alterar apenas o `.env` não atualiza as referências fixas desses arquivos.
+Confira o endereço do servidor, os domínios e os caminhos de instalação no proxy, no workflow e no script de deploy para que correspondam ao servidor utilizado. Alterar apenas o `.env` não atualiza as referências fixas desses arquivos.
 
 [⬆ Voltar ao topo](#topo)
 
@@ -359,6 +365,112 @@ O pedido de VC pode incluir uma VP de evidências, opcional e privada do Emissor
 Se `fixCleanup3_4_0` estiver ativo na rede, configure `PISTIS_COUNTERPARTY_PREFIX=43505400`. As seeds permanecem nos serviços; a API não implementa sessões individuais de usuários. Sem `PISTIS_API_TOKEN`, quem alcança a API pode operar a conta do papel. CORS restringe o navegador, mas não substitui autenticação nem bloqueia clientes sem o cabeçalho `Origin`.
 
 As operações e parâmetros estão em [src/pistis/web/api.py](src/pistis/web/api.py) e nos casos de uso de `src/pistis/application/`.
+
+[⬆ Voltar ao topo](#topo)
+
+---
+
+
+# 💻 Modo local
+
+Para desenvolver ou conferir a lógica sem a rede distribuída, o modo local executa um nó standalone com a mesma imagem do `xrpld` e a API num único processo, com as cinco contas do `.env` da raiz. Requer Docker, Python e GNU Make.
+
+```bash
+make env     # cria a .venv, instala as dependências e copia .env.example para .env
+make up      # nó standalone (docker/compose.yaml) e o serviço que fecha os ledgers
+make fund    # 10.000 XRP da gênese para cada um dos cinco papéis
+make run     # API em http://localhost:8080/poc-pistis/api/ (PORT=<n> troca a porta)
+```
+
+`make help` lista os comandos; `make stop`, `make down`, `make reset` e `make purge` param ou limpam o ambiente, os dois últimos com confirmação. O modo local fecha ledgers por solicitação e não se presta a medir latência.
+
+## Fluxo do Verificador
+
+`tests/fluxo/verificador.py` percorre o modelo inteiro num nó, chamando as operações da API. O script cria em memória contas Ed25519 novas para os cinco papéis e chaves X25519 para os titulares; do `.env` usa só `GENESIS_SEED`. Seeds e chaves privadas não vão para disco nem para a saída.
+
+```bash
+PYTHONPATH=. .venv/bin/python -m tests.fluxo.verificador            # nó em PISTIS_JSON_RPC_URL (padrão 127.0.0.1:5005)
+```
+
+| Cenário | Resultado esperado |
+|---|---|
+| S1 preparação | Metodologia, lista de status, DIDs, domínios com o Verificador, Vault privado, LoanBroker e cobertura |
+| S2 Depositante | VC → atestação → `Credential` com `Issuer` = Verificador e `URI` = recibo → aceite → `VaultDeposit` |
+| S3 Tomador | VC → atestação → aceite → VP ao Originador → `LoanSet` (Loan com `CredentialIssuer` = Verificador) → `LoanPay` → `LoanDelete` |
+| S4 rebaixamento | Reemissão com limite menor revoga a VC antiga; Verificador e Originador recusam a antiga; proposta acima do novo limite recusada |
+| S5 revogação | `revoke_credential` → `sync_attestations` apaga a `Credential` → `LoanSet` sem a verificação do Originador recusado pelo ledger (`tecNO_PERMISSION`) |
+| S6 Emissor fora da política | O Verificador recusa a VC de um segundo Emissor |
+| S7 `Credential` de quem não está no domínio | `LoanSet` sem a verificação do Originador recusado pelo ledger (`tecNO_PERMISSION`) |
+| P01 exposição | Nenhum valor da avaliação (limite, prazo, data) no estado, nos metadados, nos DIDs e nos documentos públicos |
+| P02 recibo | O `URI` da `Credential` aponta o recibo; o recibo não contém a avaliação e a VC não é publicada |
+| P03 apresentação | O Originador lê a VC só pela VP do titular; uma VP adulterada é recusada |
+| D1 consulta do Depositante | Domínios, política e DID do Verificador, Emissor e metodologia, par e recibo de cada empréstimo |
+
+O script grava as evidências em `evidence/verificador/<AAAAMMDD-HHMM>/` e termina com código diferente de zero se alguma verificação falhar.
+
+[⬆ Voltar ao topo](#topo)
+
+---
+
+# 📊 Reproduzir a avaliação do Cap. 5
+
+A avaliação da monografia combina três execuções: os cenários do protocolo (`tests/scenarios`), o fluxo do Verificador (`tests/fluxo/verificador.py`) e as métricas (`tests/scenarios/metrics.py`). Cada execução grava `evidence/<rede>/<AAAAMMDD-HHMM>/`, com um JSON por cenário (transações, códigos, hashes, ledgers e verificações) e um `summary.md`. O diretório `evidence/` guarda só as execuções citadas no texto.
+
+## Imagens
+
+| Rede | Imagem do `xrpld` | Origem |
+|---|---|---|
+| PoC (777) e linha de base (778) | `ghcr.io/brunolima2696/xrpld@sha256:289c42c4…` | `xrpl-module`, commit `7b675588a`; a 778 veta o `PistisLending` |
+| XLS-66.7.2 (779) | `xrpld:pistis-on-develop-slim` | `develop` do `rippled` (`d91e7475b`) com a extensão inerte e `LendingProtocolV1_2` suportada; construída localmente, **não publicada** |
+| Modo local | a mesma da PoC | `docker/compose.yaml` |
+
+## Redes
+
+| Perfil (`--network`) | Rede | Como subir | RPC esperado |
+|---|---|---|---|
+| `pistis` | 777, 5 validadores (um por máquina) e observador | [`deploy/network/README.md`](deploy/network/README.md) | túneis `5005` (val-1), `5015`, `5025`, `5045`, `5055` (val-2…val-5) e `5035` (obs) |
+| `baseline` | 778, 3 validadores, sem `PistisLending` | `./gen-keys.sh baseline` e `compose.baseline.yaml` | `6005` |
+| `v12` | 779, 3 validadores, XLS-66.7.2 | `./gen-keys.sh v12` e `compose.v12.yaml` | `7005` |
+| `devnet` | Devnet pública do XRP Ledger | nada a subir | `s.devnet.rippletest.net` |
+| `local` | nó único do modo local (`make up`) | [Modo local](#-modo-local) | `5005` |
+
+O perfil `local` usa os resultados esperados da rede Pistis e dispensa os túneis: o próprio nó responde pelo observador no A04, e não há comparação de hash entre nós. É o caminho mais curto para conferir a lógica; a rede de cinco validadores acrescenta o consenso.
+
+Túneis para a rede da PoC, a partir de uma máquina com acesso SSH à vps (as VMs só aceitam SSH vindo dela):
+
+```bash
+ssh -f -N -L 5005:127.0.0.1:5005 -L 5035:127.0.0.1:5035 vps
+ssh -f -N -J vps -L 5015:127.0.0.1:5005 ubuntu@<val-2>     # idem 5025, 5045 e 5055 para val-3, val-4 e val-5
+```
+
+## Comandos
+
+Com a `.venv` ativa e o `GENESIS_SEED` da rede no `.env`, na raiz do projeto:
+
+```bash
+PYTHONPATH=. python -m tests.scenarios.run --network pistis        # A01–A07, C01–C11 (ou --network local)
+PYTHONPATH=. python -m tests.scenarios.run --network baseline      # C01–C07 aceitos e BASE01
+PYTHONPATH=. python -m tests.scenarios.run --network devnet         # C01–C07 aceitos
+PYTHONPATH=. python -m tests.scenarios.run --network v12            # X01–X06
+PYTHONPATH=. python -m tests.fluxo.verificador                      # S1–S7, P01–P03, D1 no nó de PISTIS_JSON_RPC_URL
+for i in 1 2 3 4 5; do PYTHONPATH=. python -m tests.scenarios.run --network pistis --only A01; sleep 61; done
+PYTHONPATH=. python -m tests.scenarios.metrics --since <primeira rodada> --network pistis
+```
+
+As rodadas de A01 (C01 na linha de base, X01 na 779) alimentam as métricas: latência de `LoanSet` da submissão à validação, taxas das transações do Tomador, reserva e tamanho serializado do Vault, do LoanBroker e do Loan. O `sleep 61` separa os diretórios, nomeados por minuto. Rode as métricas logo depois das rodadas, enquanto o nó ainda guarda o ledger de cada `LoanSet`.
+
+## Cenários, texto e evidências
+
+| Cenários | Seção do Cap. 5 | Evidência |
+|---|---|---|
+| A01–A07, C01–C11 na rede da PoC | Cenários de autorização e de rejeição; quadro de resultados do protocolo | `evidence/pistis/20261207-1916` |
+| C01–C07 e BASE01 na linha de base | idem | `evidence/baseline/20261207-0222` |
+| C01–C07 na Devnet | idem | `evidence/devnet/20261207-0242` |
+| X01–X06 no XLS-66.7.2 | Comparação com o XLS-66 atual e o XLS-66.7.2 | `evidence/v12/20261207-0301` |
+| S1–S7, P01–P03, D1 | Cenários do fluxo com o Verificador e de confidencialidade; quadro de resultados da aplicação | `evidence/verificador/20261207-1937` |
+| Rodadas de A01, C01 e X01 | Quadro de métricas | `evidence/pistis/20261207-1937` a `-1946`; `evidence/baseline/20261207-0311` a `-0323`; `evidence/v12/20261207-0311` a `-0324` |
+
+Os resultados (códigos e verificações) são determinísticos para a mesma imagem e os mesmos amendments; hashes, números de ledger e latências mudam a cada execução.
 
 [⬆ Voltar ao topo](#topo)
 

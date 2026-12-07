@@ -1,0 +1,181 @@
+{
+  "id": "S6",
+  "descricao": "Emissor fora da política do Verificador",
+  "passou": true,
+  "erro": null,
+  "contas": {
+    "emissor_de_credenciais": {
+      "address": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+      "public_key": "EDFDE2238F5FC2594163B0EFE62CDDC04009D5905E92521493FD541C3CE007ACC1"
+    },
+    "verificador": {
+      "address": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+      "public_key": "ED7E9C732DADF0A56558E9B377945C17EB2D25F2EA119D7567134861A7AD92A5BE"
+    },
+    "loan_broker": {
+      "address": "rJd6WQHYJ6FSZjgphR7NqSks2dLXvge8i1",
+      "public_key": "EDBCE3A0C8BEDC251321750C20DFBBFD449F3158317376CFDB447DFA7EBF760F0C"
+    },
+    "depositante": {
+      "address": "rwFpjYPVqToLxABmhEovkenKMfTdWyWTM8",
+      "public_key": "ED638D0465321EEE3A4BC6669B3B7A3C0F64A8F944D511FB305321B9C51AE347F5"
+    },
+    "tomador": {
+      "address": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+      "public_key": "EDD220C94AEDFCAD37F1BE5F4EBB7D29160DDD75D341A4BA0F69F786DD669CD1D7"
+    },
+    "emissor_fora_da_politica": {
+      "address": "rwA8M8q3NrD8HeaVfjv49ogQ4yVvCtcbuF",
+      "public_key": "EDA5FC2F307F96C4CFE8A6ECF94A65105C433B9900274321E83599C4EE0EC721DB"
+    },
+    "tomador_s6": {
+      "address": "ra4H4KzCKsmBmXwv2rw3pTEf5iR6uDuxQu",
+      "public_key": "ED74CFEDD62E094592E52BAAD641C8D5F8FB92933A365869F46054BEE825514E17"
+    },
+    "tomador_s7": {
+      "address": "rMz7q7kwzmnGucKvy7mVLLkcdSYsTHoEPk",
+      "public_key": "ED6344778D42C6223E2B83821D78C8327F46AEA2480911D7B9BCFA797FBAAA6D18"
+    }
+  },
+  "etapas": [
+    {
+      "etapa": "emissor_de_credenciais.fund_account",
+      "valores": {
+        "amount": "1000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "A958D30A7FCCB7B2B0DF94590E5CD949F96B949F6626C59BC26294F1384533EC",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "tomador.fund_account",
+      "valores": {
+        "amount": "1000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "71B79F53DC944899DCA0812A8436C0DA1CE0F572337873BC3C998D718174AFCB",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.upload_methodology",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "uri": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmbHFskmQpbF4aXP844pGQvgmxaGLjyJVjsP43VntzXth6"
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.publish_status_list",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "uri": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZcmL6KcK2auDX7v41oYpfXH6omBmxUggACbZUg5QBCnU",
+        "digestMultibase": "zQmZcmL6KcK2auDX7v41oYpfXH6omBmxUggACbZUg5QBCnU",
+        "did_updated": false
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "FF2F8553DBE1193027E786B31A44DBC1AB2F89BA54DC307A3E2F4016CE958ADF",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:rwA8M8q3NrD8HeaVfjv49ogQ4yVvCtcbuF",
+        "bytes": 813
+      }
+    },
+    {
+      "etapa": "tomador.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "37389CBBE97756C77B8554AB6B03B422265F85CDF65ABC33A833AAFA8F038BD0",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:ra4H4KzCKsmBmXwv2rw3pTEf5iR6uDuxQu",
+        "bytes": 594
+      }
+    },
+    {
+      "etapa": "tomador.request_credential",
+      "valores": {
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1"
+      },
+      "ok": false,
+      "erro": "O Verificador não aceita este par (Emissor, CredentialType) em sua política."
+    },
+    {
+      "etapa": "emissor_de_credenciais.register_request (caixa do Emissor, como a rota peer)",
+      "ok": true,
+      "resultado": {
+        "id": "ec6e6d76e9d3420983c18aa02bf18903"
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.issue_credential",
+      "valores": {
+        "request_id": "ec6e6d76e9d3420983c18aa02bf18903"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "issued",
+        "vc_id": "urn:uuid:ec6e6d76-e9d3-4209-83c1-8aa02bf18903",
+        "status_index": 0,
+        "delivered": {
+          "id": "urn:uuid:ec6e6d76-e9d3-4209-83c1-8aa02bf18903",
+          "subject": "ra4H4KzCKsmBmXwv2rw3pTEf5iR6uDuxQu",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1"
+        },
+        "revoked_previous": []
+      }
+    },
+    {
+      "etapa": "tomador.request_attestation",
+      "valores": {
+        "vc_id": "urn:uuid:ec6e6d76-e9d3-4209-83c1-8aa02bf18903"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "delivered",
+        "verifier": "verificador",
+        "presentation_id": "a40e5e3277ca48c5a02636b75a6d4755",
+        "vc_id": "urn:uuid:ec6e6d76-e9d3-4209-83c1-8aa02bf18903"
+      }
+    },
+    {
+      "etapa": "verificador.verify_and_attest",
+      "valores": {
+        "presentation_id": "a40e5e3277ca48c5a02636b75a6d4755"
+      },
+      "ok": false,
+      "erro": "Atestação recusada: O par (Emissor, CredentialType) da VC não consta da política do Verificador."
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "tomador.request_credential recusada (não aceita este par)",
+      "ok": true,
+      "detalhe": "O Verificador não aceita este par (Emissor, CredentialType) em sua política."
+    },
+    {
+      "descricao": "verificador.verify_and_attest recusada (não consta da política do Verificador)",
+      "ok": true,
+      "detalhe": "Atestação recusada: O par (Emissor, CredentialType) da VC não consta da política do Verificador."
+    },
+    {
+      "descricao": "nenhuma Credential do Verificador para o Tomador da VC fora da política",
+      "ok": true,
+      "detalhe": null
+    }
+  ],
+  "objetos": {},
+  "observacoes": [
+    "Context separado (estado, pedidos e caixas próprios) com a seed do papel Emissor trocada pela de um segundo Emissor e a do Tomador por um Tomador novo; Verificador e política são os da execução"
+  ],
+  "inicio": "2026-12-07T22:36:55.209531+00:00",
+  "fim": "2026-12-07T22:37:14.327617+00:00"
+}

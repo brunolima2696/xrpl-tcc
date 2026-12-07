@@ -32,14 +32,6 @@ services:
     ports: ["127.0.0.1:5005:5005", "51235:51235"]
     volumes: [./nodes-pistis/val-1:/etc/xrpld:ro, val-1-data:/var/lib/xrpld, val-1-logs:/var/log/xrpld]
 
-  # Segundo validador da vps, no lugar do val-3. Sem porta de peer publicada: fala com val-1 e obs
-  # pela rede Docker e disca para os validadores externos.
-  val-6:
-    <<: *node
-    container_name: pistis-val-6
-    hostname: val-6
-    ports: ["127.0.0.1:5006:5005"]
-    volumes: [./nodes-pistis/val-6:/etc/xrpld:ro, val-6-data:/var/lib/xrpld, val-6-logs:/var/log/xrpld]
 
   obs:
     <<: *node
@@ -56,7 +48,5 @@ networks:
 volumes:
   val-1-data:
   val-1-logs:
-  val-6-data:
-  val-6-logs:
   obs-data:
   obs-logs:

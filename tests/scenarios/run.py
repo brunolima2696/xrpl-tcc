@@ -1,6 +1,6 @@
 """Executor dos cenários do Cap. 5.
 
-    PYTHONPATH=. python -m tests.scenarios.run --network pistis|baseline|devnet [--only C01,C03]
+    PYTHONPATH=. python -m tests.scenarios.run --network pistis|baseline|devnet|v12|local [--only C01,C03]
 
 Cada cenário cria as próprias contas Ed25519 (seeds só em memória) e grava
 evidence/<rede>/<AAAAMMDD-HHMM>/<ID>.json, mais um summary.md.
@@ -29,7 +29,7 @@ ALL = (AUTHORIZATION_SCENARIOS + CREDENTIAL_SCENARIOS + REFERENCE_SCENARIOS
 
 
 def bind(scenario, network):
-    return {**scenario, "expected": scenario["expected"][network["name"]]}
+    return {**scenario, "expected": scenario["expected"][network.get("expected_as", network["name"])]}
 
 
 def finish(ctx, directory, error=None):
@@ -101,7 +101,8 @@ def main():
     network = NETWORKS[args.network]
     only = {i.strip().upper() for i in args.only.split(",")} if args.only else None
     scenarios = [bind(s, network) for s in ALL
-                 if network["name"] in s["expected"] and (only is None or s["id"] in only)]
+                 if network.get("expected_as", network["name"]) in s["expected"]
+                 and (only is None or s["id"] in only)]
     if not scenarios:
         raise SystemExit("Nenhum cenário selecionado para esta rede.")
 

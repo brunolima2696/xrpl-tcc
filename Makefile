@@ -14,7 +14,7 @@ env: ## Cria .venv, instala dependências e configura .env.
 up: ## Inicia a chain local. Baixa as imagens se estiverem ausentes.
 	@"$(PYTHON)" scripts/project.py up
 
-fund: ## Financia as quatro contas. Repetir transfere o saldo novamente.
+fund: ## Financia as cinco contas. Repetir transfere o saldo novamente.
 	@"$(PYTHON)" scripts/project.py fund
 
 run: ## Executa a API em primeiro plano; encerre com Ctrl+C. Opcionalmente use PORT=<NUM_PORTA> para subir em uma porta diferente.
