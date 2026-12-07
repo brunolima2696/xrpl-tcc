@@ -7,8 +7,8 @@ from xrpl.core.binarycodec.definitions.field_info import FieldInfo
 
 def register_pistis_fields():
     for name, template, ordinal in (
-        ("BorrowerDomainID", "DomainID", 43),
-        ("CredentialIssuer", "Issuer", 33),
+        ("BorrowerDomainID", "DomainID", 42),
+        ("CredentialIssuer", "Issuer", 32),
     ):
         metadata = {**definitions._DEFINITIONS["FIELDS"][template], "nth": ordinal}
         definitions._DEFINITIONS["FIELDS"][name] = metadata
