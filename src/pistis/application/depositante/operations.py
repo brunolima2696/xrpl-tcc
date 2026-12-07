@@ -46,3 +46,7 @@ def withdraw(ctx, values):
 
 def consult_vault(ctx, values):
     return credentials.consult_vault(ctx, values)
+
+
+def consult_portfolio(ctx, values):
+    return credentials.consult_portfolio(ctx, values)

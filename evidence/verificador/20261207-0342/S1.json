@@ -1,0 +1,460 @@
+{
+  "id": "S1",
+  "descricao": "Preparação: contas, metodologia, lista de status, DIDs, domínios, Vault e LoanBroker",
+  "passou": true,
+  "erro": null,
+  "contas": {
+    "emissor_de_credenciais": {
+      "address": "rpgXAXhzN1Cz5F94fU9r2oGGp8WvZKnzZE",
+      "public_key": "ED4D5D12009EB061A79A4A4C8C9A75203E82E19DDFA01317D8FAF8F06DAD80FA9A"
+    },
+    "verificador": {
+      "address": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+      "public_key": "EDC4D9107772E1E1E566F80EE0014E75D01D6F62C5F9E26AAF9A24CE420D667E27"
+    },
+    "loan_broker": {
+      "address": "rfae8EaZwa3rdWLQYDyFp7nTWePEsdREoN",
+      "public_key": "EDE1E7086C9C9977D03297545AD2C73629130C9BC228DDF62AB424EDA671DA8E4D"
+    },
+    "depositante": {
+      "address": "rUvQdY4wLBFpxsTZ2zEv254i93iaVNJBxL",
+      "public_key": "ED8B60BD6120D7C0B90A672550CA99EB977A8A23CB10486052A31F8C29B7D12BF6"
+    },
+    "tomador": {
+      "address": "r3WQ8ZRLF1miCKGsf78nJTWUkYfhdmpceD",
+      "public_key": "ED70DCDD7272590669D923916A4B6C4FF06C82AF87407E89436085ADD34C4E32CD"
+    },
+    "emissor_fora_da_politica": {
+      "address": "r9k3VhjKKNdwgN15AbZ1TjtgnLfL1wkytp",
+      "public_key": "ED3C9867D758E49BD9EAC81BB94CD81DF467A413E0DAAB7506219997BBF239EB22"
+    },
+    "tomador_s6": {
+      "address": "ra59v1Pdydcu9mNGu17CPcPpj8ZsDc9HJo",
+      "public_key": "EDA59DD7D9D12897912D3E9F1F50B25D60D68A733383499F82668F9FD79999031C"
+    },
+    "tomador_s7": {
+      "address": "rftXwYzXfJTx9TqaeiLjkRjobCwQHzwrHJ",
+      "public_key": "EDABB0DD113C411539422C554522DC289AD39CCFD1F8736AE033F89E01C8C25B76"
+    }
+  },
+  "etapas": [
+    {
+      "etapa": "emissor_de_credenciais.fund_account",
+      "valores": {
+        "amount": "10000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "2C0C4DE59E85825ECFD958B1DD55DDD2DB5FED2BD61366F53CB92E85E3EC1E6E",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "verificador.fund_account",
+      "valores": {
+        "amount": "10000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "6AC8BE92ECF7FE38FBC187BDC21155AFFC0C3493E1A15F114430E09A55EC5C8B",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "loan_broker.fund_account",
+      "valores": {
+        "amount": "10000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "D62D2B0DA24420F4C6E17BC841318F32BFCD119DC90D85DFC5E5B95923BE8955",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "depositante.fund_account",
+      "valores": {
+        "amount": "10000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "F7E891F18A13FF74365BF7C5672DCF2979624D060F89FEA450B34FBB73360E00",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "tomador.fund_account",
+      "valores": {
+        "amount": "10000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "70184AC3255B7E98E067D05038DC0382C3968865AC12E900E62C3042D5662B10",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.upload_methodology",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "uri": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmbHFskmQpbF4aXP844pGQvgmxaGLjyJVjsP43VntzXth6"
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.publish_status_list",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "uri": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmcPq7E8LNQyQjUTWqdzPPvnau16GxCi5YxkaMRpbwMG7u",
+        "digestMultibase": "zQmcPq7E8LNQyQjUTWqdzPPvnau16GxCi5YxkaMRpbwMG7u",
+        "did_updated": false
+      }
+    },
+    {
+      "etapa": "verificador.publish_policy",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZA32wCX74YMCUxxfgJqXoBq8Dp4baA2GetzdWqLPFaHn",
+        "digestMultibase": "zQmZA32wCX74YMCUxxfgJqXoBq8Dp4baA2GetzdWqLPFaHn"
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "5485687C331A00236F5E5A2C673ECEA46C4F3CC956D36B4969B6B938C56360BF",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:rpgXAXhzN1Cz5F94fU9r2oGGp8WvZKnzZE",
+        "bytes": 813
+      }
+    },
+    {
+      "etapa": "verificador.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "22F73765BEA757D4A01E01484436EDA90A02AE70CDECB95EC2BC4E0858871E90",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+        "bytes": 597
+      }
+    },
+    {
+      "etapa": "loan_broker.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "9B78E7837B476D10D5457140005B5F25A8AA5D1BD24AD5B08143EA9ABCAA0E04",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:rfae8EaZwa3rdWLQYDyFp7nTWePEsdREoN",
+        "bytes": 389
+      }
+    },
+    {
+      "etapa": "depositante.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "6DEDA752DD6D94D4B74F5F72DC080D5EA9F5A4F867D2E6B5A8CDBD8CA33520A8",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:rUvQdY4wLBFpxsTZ2zEv254i93iaVNJBxL",
+        "bytes": 594
+      }
+    },
+    {
+      "etapa": "tomador.upload_did",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "35FA2D8F9334127270A764C9EC364D126530679FD2D6709D2F82295C1E73C043",
+        "result": "tesSUCCESS",
+        "did": "did:xrpl:777:r3WQ8ZRLF1miCKGsf78nJTWUkYfhdmpceD",
+        "bytes": 594
+      }
+    },
+    {
+      "etapa": "loan_broker.create_depositante_domain",
+      "valores": {
+        "selected_credentials": "[{\"issuer\": \"rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv\", \"credential_type\": \"PISTIS:DEPOSITOR:v1\"}]"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "EB0295256C40E4396D2CA91DA65174436963B00D917C50959DB2DB89DB0B6CB2",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "loan_broker.create_tomador_domain",
+      "valores": {
+        "selected_credentials": "[{\"issuer\": \"rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv\", \"credential_type\": \"PISTIS:CREDIT-ELIG:A:v1\"}, {\"issuer\": \"rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv\", \"credential_type\": \"PISTIS:CREDIT-ELIG:B:v1\"}, {\"issuer\": \"rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv\", \"credential_type\": \"PISTIS:CREDIT-ELIG:C:v1\"}]"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "FD6B66E8E4DA96B14ECFD144C53EF55F0B4AC921DCF4CA26C316BA37080A1B3A",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "loan_broker.create_private_vault",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "118F7CB43B34C537EE787DC0BE7217BE2C94B3516AFEEABB57140FD69133BA3A",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "loan_broker.set_loan_broker",
+      "valores": {},
+      "ok": true,
+      "resultado": {
+        "hash": "7D88988B736479BF62CACB67DBC07FCB91FF7AE41F38FAB08AA68215CF1EC62F",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "loan_broker.deposit_cover",
+      "valores": {
+        "amount": "1000"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "5D0C779928B66DC7AD9659061EEAC05BAD8FC017DAB0BA039B2BB53D01A9843F",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "sonda: LoanSet com VaultID (Tomador sem Credential)",
+      "direta": true,
+      "hash": null,
+      "codigo": "invalidTransaction"
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "conta emissor_de_credenciais financiada",
+      "ok": true,
+      "detalhe": null
+    },
+    {
+      "descricao": "conta verificador financiada",
+      "ok": true,
+      "detalhe": null
+    },
+    {
+      "descricao": "conta loan_broker financiada",
+      "ok": true,
+      "detalhe": null
+    },
+    {
+      "descricao": "conta depositante financiada",
+      "ok": true,
+      "detalhe": null
+    },
+    {
+      "descricao": "conta tomador financiada",
+      "ok": true,
+      "detalhe": null
+    },
+    {
+      "descricao": "lista de status publicada antes do DID (sem DIDSet)",
+      "ok": true,
+      "detalhe": {
+        "uri": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmcPq7E8LNQyQjUTWqdzPPvnau16GxCi5YxkaMRpbwMG7u",
+        "digestMultibase": "zQmcPq7E8LNQyQjUTWqdzPPvnau16GxCi5YxkaMRpbwMG7u",
+        "did_updated": false
+      }
+    },
+    {
+      "descricao": "DID de emissor_de_credenciais no ledger (DIDDocument de 813 bytes, sem URI)",
+      "ok": true,
+      "detalhe": 813
+    },
+    {
+      "descricao": "DID de verificador no ledger (DIDDocument de 597 bytes, sem URI)",
+      "ok": true,
+      "detalhe": 597
+    },
+    {
+      "descricao": "DID de loan_broker no ledger (DIDDocument de 389 bytes, sem URI)",
+      "ok": true,
+      "detalhe": 389
+    },
+    {
+      "descricao": "DID de depositante no ledger (DIDDocument de 594 bytes, sem URI)",
+      "ok": true,
+      "detalhe": 594
+    },
+    {
+      "descricao": "DID de tomador no ledger (DIDDocument de 594 bytes, sem URI)",
+      "ok": true,
+      "detalhe": 594
+    },
+    {
+      "descricao": "DID do Emissor aponta para a lista de status (#status-list)",
+      "ok": true,
+      "detalhe": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmcPq7E8LNQyQjUTWqdzPPvnau16GxCi5YxkaMRpbwMG7u"
+    },
+    {
+      "descricao": "DID do Verificador aponta para a política publicada (#politica)",
+      "ok": true,
+      "detalhe": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmZA32wCX74YMCUxxfgJqXoBq8Dp4baA2GetzdWqLPFaHn"
+    },
+    {
+      "descricao": "depositante_domain_id: único emissor aceito é o Verificador",
+      "ok": true,
+      "detalhe": [
+        {
+          "issuer": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+          "credential_type": "PISTIS:DEPOSITOR:v1",
+          "credential_type_hex": "5049535449533A4445504F5349544F523A7631"
+        }
+      ]
+    },
+    {
+      "descricao": "tomador_domain_id: único emissor aceito é o Verificador",
+      "ok": true,
+      "detalhe": [
+        {
+          "issuer": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+          "credential_type": "PISTIS:CREDIT-ELIG:A:v1",
+          "credential_type_hex": "5049535449533A4352454449542D454C49473A413A7631"
+        },
+        {
+          "issuer": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+          "credential_type_hex": "5049535449533A4352454449542D454C49473A423A7631"
+        },
+        {
+          "issuer": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+          "credential_type": "PISTIS:CREDIT-ELIG:C:v1",
+          "credential_type_hex": "5049535449533A4352454449542D454C49473A433A7631"
+        }
+      ]
+    },
+    {
+      "descricao": "Vault privado com BorrowerDomainID do domínio de Tomadores",
+      "ok": true,
+      "detalhe": {
+        "Account": "rJLonvYsnNPMPcf97gkTtkQubnaZaCnhdZ",
+        "Asset": {
+          "currency": "XRP"
+        },
+        "AssetsMaximum": "1e11",
+        "BorrowerDomainID": "6AD6D12548EB526E5CEC8B790785A65073185C74200EBB7BFBC7A5EDBCBEBAA6",
+        "Flags": 65536,
+        "LedgerEntryType": "Vault",
+        "Owner": "rfae8EaZwa3rdWLQYDyFp7nTWePEsdREoN",
+        "OwnerNode": "0",
+        "PreviousTxnID": "118F7CB43B34C537EE787DC0BE7217BE2C94B3516AFEEABB57140FD69133BA3A",
+        "PreviousTxnLgrSeq": 1984,
+        "Sequence": 1970,
+        "ShareMPTID": "00000001BE3882E5C37EC1C2306E31C9CBF05241F60CBD01",
+        "WithdrawalPolicy": 1,
+        "index": "E52835000B3F25C4984CC6BF4392EAAC52DF8FE4FDAFC7C2628C61C47C7D3CBC"
+      }
+    },
+    {
+      "descricao": "variante do LoanSet do nó identificada",
+      "ok": true,
+      "detalhe": {
+        "VaultID": "recusado",
+        "sonda": "invalidTransaction"
+      }
+    }
+  ],
+  "objetos": {
+    "status_list_uri": "https://emissor-de-credenciais.76-13-164-141.sslip.io/poc-pistis/documentos/zQmcPq7E8LNQyQjUTWqdzPPvnau16GxCi5YxkaMRpbwMG7u",
+    "did_documents": {
+      "emissor_de_credenciais": {
+        "id": "did:xrpl:777:rpgXAXhzN1Cz5F94fU9r2oGGp8WvZKnzZE",
+        "bytes": 813,
+        "hash": "5485687C331A00236F5E5A2C673ECEA46C4F3CC956D36B4969B6B938C56360BF"
+      },
+      "verificador": {
+        "id": "did:xrpl:777:rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+        "bytes": 597,
+        "hash": "22F73765BEA757D4A01E01484436EDA90A02AE70CDECB95EC2BC4E0858871E90"
+      },
+      "loan_broker": {
+        "id": "did:xrpl:777:rfae8EaZwa3rdWLQYDyFp7nTWePEsdREoN",
+        "bytes": 389,
+        "hash": "9B78E7837B476D10D5457140005B5F25A8AA5D1BD24AD5B08143EA9ABCAA0E04"
+      },
+      "depositante": {
+        "id": "did:xrpl:777:rUvQdY4wLBFpxsTZ2zEv254i93iaVNJBxL",
+        "bytes": 594,
+        "hash": "6DEDA752DD6D94D4B74F5F72DC080D5EA9F5A4F867D2E6B5A8CDBD8CA33520A8"
+      },
+      "tomador": {
+        "id": "did:xrpl:777:r3WQ8ZRLF1miCKGsf78nJTWUkYfhdmpceD",
+        "bytes": 594,
+        "hash": "35FA2D8F9334127270A764C9EC364D126530679FD2D6709D2F82295C1E73C043"
+      }
+    },
+    "estado": {
+      "depositante_domain_id": "0627BDB6C3C702D0478724C7E878D20A4AA77B4E7FA9311908666FF9DF7D63A7",
+      "tomador_domain_id": "6AD6D12548EB526E5CEC8B790785A65073185C74200EBB7BFBC7A5EDBCBEBAA6",
+      "vault_id": "E52835000B3F25C4984CC6BF4392EAAC52DF8FE4FDAFC7C2628C61C47C7D3CBC",
+      "loan_broker_id": "11DED636B2554A6F2C8EB2DBBB70DD00651BEFC9A64C7BC0602396BF2BC79608"
+    },
+    "variante_loanset": {
+      "VaultID": "recusado",
+      "sonda": "invalidTransaction"
+    }
+  },
+  "observacoes": [
+    "fork atual: o LoanSet não leva VaultID"
+  ],
+  "inicio": "2026-12-07T06:38:22.696669+00:00",
+  "fim": "2026-12-07T06:39:41.325617+00:00",
+  "no": {
+    "build_version": "3.4.0-rc1",
+    "server_state": "full",
+    "endpoint": "http://127.0.0.1:5005"
+  },
+  "entradas": {
+    "rules.json": {
+      "version": 1,
+      "depositante": {
+        "issuers": [
+          {
+            "address": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+            "credentialTypes": [
+              "PISTIS:DEPOSITOR:v1"
+            ]
+          }
+        ]
+      },
+      "tomador": {
+        "issuers": [
+          {
+            "address": "rUcqpjmz7Ec99XsfuujS7EMUm3Gm4TuVQv",
+            "credentialTypes": [
+              "PISTIS:CREDIT-ELIG:A:v1",
+              "PISTIS:CREDIT-ELIG:B:v1",
+              "PISTIS:CREDIT-ELIG:C:v1"
+            ]
+          }
+        ]
+      }
+    },
+    "politica.json": {
+      "version": 1,
+      "accepted": [
+        {
+          "issuer": "rpgXAXhzN1Cz5F94fU9r2oGGp8WvZKnzZE",
+          "credentialTypes": [
+            "PISTIS:DEPOSITOR:v1",
+            "PISTIS:CREDIT-ELIG:A:v1",
+            "PISTIS:CREDIT-ELIG:B:v1",
+            "PISTIS:CREDIT-ELIG:C:v1"
+          ]
+        }
+      ]
+    }
+  }
+}

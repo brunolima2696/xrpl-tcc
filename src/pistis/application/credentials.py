@@ -290,3 +290,97 @@ def consult_vault(ctx, values):
             pairs.append({"issuer": pair["Issuer"], "credential_type": kind})
         policies[role] = {"domain_id": domain_id, "credentials": pairs}
     return {"vault_id": vault_id, "ledger_hash": ledger_hash, "policies": policies, "vault": vault}
+
+
+def consult_portfolio(ctx, values):
+    """What a Depositor reaches from the VaultID alone: Borrower policy, Verifier, Issuers and each loan's receipt."""
+    from src.pistis.application import dids
+    from src.pistis.infrastructure.document_crypto import ProofError, verify_document
+
+    vault = consult_vault(ctx, values)
+    ledger_hash = vault["ledger_hash"]
+
+    def entry(**params):
+        try:
+            return ctx.ledger.rpc("ledger_entry", **params, ledger_hash=ledger_hash)["node"]
+        except Exception:  # entryNotFound or an unreadable object: reported as absent
+            return None
+
+    def fetch(url):
+        try:
+            return dids.documents(ctx).fetch(url), None
+        except ValueError as exc:
+            return None, str(exc)
+
+    def identity(account):
+        try:
+            return dids.resolve(ctx, account)["document"], None
+        except ValueError as exc:
+            return None, str(exc)
+
+    attesters = {}
+    for pair in vault["policies"]["tomador"]["credentials"]:
+        account = pair["issuer"]
+        if account in attesters:
+            continue
+        document, error = identity(account)
+        item = {"account": account, "did": did_id(account), "did_error": error, "policy": None, "issuers": []}
+        if document:
+            try:
+                policy, item["policy_error"] = fetch(dids.verifier_policy_uri(document))
+            except ValueError:
+                policy = None  # not a Verifier: the Issuer itself registers the attestation
+            item["policy"] = policy
+            for accepted in (policy or {}).get("accepted", []) or []:
+                issuer_account = accepted.get("issuer") if isinstance(accepted, dict) else None
+                if not issuer_account:
+                    continue
+                issuer_document, issuer_error = identity(issuer_account)
+                methodology, methodology_error = (None, issuer_error)
+                if issuer_document:
+                    try:
+                        methodology, methodology_error = fetch(dids.methodology_uri(issuer_document))
+                    except ValueError as exc:
+                        methodology_error = str(exc)
+                item["issuers"].append({"account": issuer_account, "did": did_id(issuer_account),
+                                        "credential_types": accepted.get("credentialTypes"),
+                                        "methodology": methodology, "methodology_error": methodology_error})
+        attesters[account] = item
+
+    broker_id = ctx.state.read().get("loan_broker_id") if not values.get("loan_broker_id") else values["loan_broker_id"]
+    broker = entry(index=broker_id) if broker_id else None
+    loans = []
+    if broker and broker.get("VaultID") == vault["vault_id"]:
+        nodes = ctx.ledger.rpc("account_objects", account=broker["Account"], type="loan",
+                               ledger_hash=ledger_hash)["account_objects"]
+        for loan in nodes:
+            item = {"loan_id": loan["index"], "borrower": loan.get("Borrower"),
+                    "pair": {"issuer": loan.get("CredentialIssuer"),
+                             "credential_type": bytes.fromhex(loan["CredentialType"]).decode("utf-8")
+                             if loan.get("CredentialType") else None}}
+            pair = item["pair"]
+            credential = None
+            if pair["issuer"] and pair["credential_type"]:
+                credential = entry(credential={"subject": loan.get("Borrower"), "issuer": pair["issuer"],
+                                               "credential_type": text_hex(pair["credential_type"])})
+            if credential is None:
+                item["receipt"] = None
+                item["receipt_error"] = "Credential ausente no estado atual; o recibo não é alcançável pelo ledger."
+            else:
+                uri = bytes.fromhex(credential.get("URI", "")).decode("utf-8")
+                receipt, error = fetch(uri) if uri else (None, "Credential sem URI.")
+                item.update(receipt_uri=uri, receipt=receipt, receipt_error=error)
+                if receipt:
+                    verified = (receipt.get("credentialSubject") or {}).get("verifiedCredential") or {}
+                    item["emissor_did"] = verified.get("issuer")
+                    attester_document, _ = identity(pair["issuer"])
+                    try:
+                        verify_document(receipt, did_id(pair["issuer"]),
+                                        dids.relation_keys(attester_document or {}, "assertionMethod"),
+                                        "assertionMethod")
+                        item["receipt_proof"] = "valid"
+                    except (ProofError, ValueError) as exc:
+                        item["receipt_proof"] = f"invalid: {exc}"
+            loans.append(item)
+    return {"vault_id": vault["vault_id"], "ledger_hash": ledger_hash, "policies": vault["policies"],
+            "attesters": list(attesters.values()), "loan_broker_id": broker_id, "loans": loans}
