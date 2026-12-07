@@ -2,6 +2,6 @@
 # Cada uma é gerada na própria máquina por ./validator-key.sh <nó>.
 n9M7zeHK19ErLgu5VUsx6s2BPXzvtmEcvcRwEtiddfmiiQMBKPuz
 n9JcrqVJnu7gXYiMAmHFdrkLdyfsSzLzz9U7Q6YLVKDVKrC35nJR
-n9JtSDYPeZSzek5x5ZojpADZTwNGjsYPoMpibSQ9w6eZbKpNwoAt
 n9MFrmtKjJEMNCFFau4HgkSfDsbo5Pi9vDnMmkVdfv8mj8ADz36G
 n9JYiLmj2pjhe17T2ZC1UdXC8PEnbDx4GmzKx8sqAWGNZEniUEQM
+n9LepZr4WguSqhLtEvs5MdFUHkTW9Ly2pjf9gXcLkixBjvyu89ys
