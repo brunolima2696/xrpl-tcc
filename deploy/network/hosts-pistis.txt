@@ -2,6 +2,6 @@
 # nó     IP público       máquina
 val-1    76.13.164.141    vps (também roda obs)
 val-2    18.119.128.220   AWS
-val-3    3.145.15.17      AWS
 val-4    18.217.122.182   AWS
 val-5    18.191.157.229   AWS
+val-6    76.13.164.141    vps (segundo validador da vps; substitui o val-3, inacessível desde 07/12/2026)

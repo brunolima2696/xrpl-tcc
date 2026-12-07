@@ -18,6 +18,9 @@ amendments = {
     "LendingProtocol": "565B90CA1AB2B9D42208ED10884188C64F9E19083DECB9634AAF06EB03299509",
     "DID": "DB432C3A09D9D5DFC7859F39AE5FF767ABC59AED0A9FB441E83B814D8946C109",
     "PistisLending": "9A2A9E9A873B720E10EDD64A2677B5AE1C40CA7A72756A05DDC71463FD5C249C",
+    # XLS-66.7.2 (Private Loan Broker), para comparar com o PistisLending na mesma rede.
+    "LendingProtocolV1_1": "A360E2BFD775A5B0DCE1C36C16DF31B72735A57584FD163655D2F9564F8E7AC8",
+    "LendingProtocolV1_2": "5AE2B8F0B54FFB81E7B27BD7005C8401D9555E4F399369CA22D041F22815C824",
 }
 hosts = {}
 for line in pathlib.Path("hosts-pistis.txt").read_text().splitlines():
@@ -28,14 +31,19 @@ keys = [line.strip() for line in pathlib.Path("validators-pistis.txt").read_text
         if line.strip() and not line.startswith(("#", "["))]
 if len(keys) != len(hosts):
     sys.exit(f"validators-pistis.txt tem {len(keys)} chaves; hosts-pistis.txt tem {len(hosts)} nós.")
+# Nós da vps (mesmo IP do val-1) falam entre si pela rede Docker; só o val-1 publica a porta de peer.
+vps_ip = hosts["val-1"]
+local = [name for name, ip in hosts.items() if ip == vps_ip]
+external = [ip for name, ip in hosts.items() if ip != vps_ip]
 if node == "obs":
-    # O observador fica na rede Docker da vps: fala com o val-1 pelo nome e com os outros pelo IP.
-    peers = ["val-1 51235"] + [f"{ip} 51235" for name, ip in hosts.items() if name != "val-1"]
+    peers = [f"{name} 51235" for name in local] + [f"{ip} 51235" for ip in external]
     validation = "# observador: não valida\n"
 elif node in hosts:
-    peers = [f"{ip} 51235" for name, ip in hosts.items() if name != node]
-    if node == "val-1":
-        peers.append("obs 51235")   # o observador da vps conecta por dentro da rede Docker
+    if node in local:
+        peers = [f"{name} 51235" for name in local if name != node] + ["obs 51235"]
+        peers += [f"{ip} 51235" for ip in external]
+    else:
+        peers = [f"{vps_ip} 51235"] + [f"{ip} 51235" for ip in external if ip != hosts[node]]
     seed_file = pathlib.Path("nodes-pistis", node, "validation_seed")
     if not seed_file.exists():
         sys.exit(f"{seed_file} não existe: rode ./validator-key.sh {node} nesta máquina.")
