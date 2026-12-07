@@ -46,4 +46,19 @@ DEVNET = {
     "investment_period": 3600,
 }
 
-NETWORKS = {n["name"]: n for n in (PISTIS, BASELINE, DEVNET)}
+V12 = {
+    **PISTIS,
+    "name": "v12",
+    # XLS-66.7.2: 3 validadores na vps (mesma topologia da linha de base), RPC por túnel em 7005.
+    "url": "http://127.0.0.1:7005",
+    "nodes": {"val-1": "http://127.0.0.1:7005"},
+    "observer": None,
+    "pistis": False,
+    "closed_ended": True,
+    "payment_interval": 60,
+    "grace_period": 60,
+    "subscription_margin": 60,
+    "investment_period": 3600,
+}
+
+NETWORKS = {n["name"]: n for n in (PISTIS, BASELINE, DEVNET, V12)}
