@@ -1,25 +1,30 @@
 sequenceDiagram
     autonumber
-    participant LB as Loan Broker
-    participant APP as Aplicação Pistis
-    participant XRPL as XRP Ledger local
+    participant O as Originador
+    participant APP as Serviço do Originador
+    participant XRPL as Rede privada XRPL
 
-    LB->>APP: Política — salvar emissores on-chain (Verificador) e tipos de credencial para cada papel
-    APP ->> APP: Catálogo local em rules.json
-    Note over LB,APP: O emissor on-chain é o Verificador; os Emissores de Credenciais aceitos ficam na política do Verificador
-    LB->>APP: Domínios — selecionar regras do Depositante
-    APP->>XRPL: PermissionedDomainSet (Verificador, PISTIS:DEPOSITOR:v1)
+    O->>APP: Política — Salvar regras de Depositantes e Tomadores
+    APP->>APP: Salvar rules.json no serviço
+    Note over O,APP: Pares Verificador/tipo. Emissores de VCs são definidos na política do Verificador
+
+    O->>APP: Domínios — Criar domínio do Depositante
+    APP->>XRPL: PermissionedDomainSet (pares selecionados)
     XRPL-->>APP: DomainID
-    LB->>APP: Domínios — selecionar regras do Tomador
-    APP->>XRPL: PermissionedDomainSet (Verificador, PISTIS:CREDIT-ELIG:<classe>:v1)
+
+    O->>APP: Domínios — Criar domínio do Tomador
+    APP->>XRPL: PermissionedDomainSet (pares selecionados)
     XRPL-->>APP: BorrowerDomainID
-    LB->>APP: Vault — criar Vault privado
+
+    O->>APP: Vault — Criar Vault privado
     APP->>XRPL: VaultCreate (DomainID, BorrowerDomainID)
     XRPL-->>APP: VaultID
-    LB->>APP: Loan Broker — registrar
+
+    O->>APP: LoanBroker — Registrar LoanBroker
     APP->>XRPL: LoanBrokerSet (VaultID)
     XRPL-->>APP: LoanBrokerID
-    LB->>APP: Cobertura — depositar <VALOR> XRP
-    APP->>XRPL: LoanBrokerCoverDeposit (LoanBrokerID, <VALOR> XRP)
+
+    O->>APP: Cobertura — Depositar cobertura
+    APP->>XRPL: LoanBrokerCoverDeposit (LoanBrokerID, valor)
     XRPL-->>APP: Cobertura depositada
-    APP ->> APP: IDs registrados no estado da aplicação
+    APP->>APP: Salvar IDs no estado do serviço

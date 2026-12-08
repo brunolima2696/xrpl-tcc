@@ -1,25 +1,26 @@
 <div align="center" id="topo">
 
-# <code><strong>PoC Pistis <br> XRP Ledger · Lending Protocol</strong></code>
+# <code><strong>PoC Pistis · Backend<br>XRP Ledger · Lending Protocol</strong></code>
 
-![Python](https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python)
+![Python](https://img.shields.io/badge/Python-3.12-blue?style=for-the-badge&logo=python)
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-v2-2496ED?style=for-the-badge&logo=docker)
 ![xrpl-py](https://img.shields.io/badge/xrpl--py-5.0.0-23292F?style=for-the-badge)
-![GNU Make](https://img.shields.io/badge/GNU_Make-build_tool-6D00CC?style=for-the-badge&logo=gnu)
 ![XRP Ledger](https://img.shields.io/badge/XRP_Ledger-PistisLending-23292F?style=for-the-badge&logo=xrp)
-![Status](https://img.shields.io/badge/Status-PoC_local-yellow?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-PoC_distribuída-yellow?style=for-the-badge)
 
 </div>
 
-Implementação local da Prova de Conceito (PoC) do Pistis. 
+Backend da Prova de Conceito (PoC) do Pistis, executado em serviços por papel e conectado a uma rede privada do XRP Ledger. O backend e os nós são hospedados em instâncias EC2 da AWS; a interface é mantida no repositório [pistis-frontend](https://github.com/brunolima2696/pistis-frontend) e publicada no Netlify. Este documento trata apenas do backend.
 
-Protótipo com Vault privado e políticas independentes para Depositantes e Tomadores. A extensão `PistisLending` associa `BorrowerDomainID` ao Vault, valida o credenciamento do Tomador em `LoanSet` e registra `CredentialIssuer` e `CredentialType` no Loan. 
+O protótipo utiliza Vault privado e políticas independentes para Depositantes e Tomadores. A extensão `PistisLending` associa `BorrowerDomainID` ao Vault, valida o credenciamento do Tomador em `LoanSet` e registra `CredentialIssuer` e `CredentialType` no Loan. O `LoanSet` identifica o Vault indiretamente pelo `LoanBrokerID`, sem receber `VaultID`.
 
-DIDs (`did:xrpl:777:<conta>`) identificam os participantes, e o documento DID fica inteiro no ledger, no campo `DIDDocument` do objeto DID (até 1024 bytes com o `PistisLending`; 256 no protocolo original). Os documentos maiores (metodologia, lista de status, política do Verificador, recibos) ficam com quem os publica, em `https://<papel>.<domínio>/poc-pistis/documentos/<digest>`: o endereço termina no `digestMultibase` (SHA-256) do conteúdo e é ancorado no ledger, no DID ou na `Credential`. O Emissor de Credenciais avalia e emite só a VC de resultado, assinada com Data Integrity `eddsa-jcs-2022` (W3C, Ed25519), cifrada para a chave X25519 do titular e entregue diretamente a ele, sem publicação; ele não envia transações de credencial. A VC cita as regras aplicadas em `relatedResource`, com o `digestMultibase` delas. Cada VC traz um `credentialStatus` na lista de revogação do Emissor (W3C Bitstring Status List), apontada pelo DID do Emissor no ledger: revogar a VC atualiza o DID (`DIDSet`).
+A aplicação distingue cinco papéis: Originador, Depositante, Tomador, Emissor de Credenciais e Verificador. O nome técnico `loan_broker` permanece nos caminhos, nas variáveis e nos identificadores do protocolo.
 
-O Verificador recebe a VC numa VP, confere as provas, o status, a própria política (pares Emissor–tipo aceitos), se as regras citadas pela VC são as do catálogo do Emissor e os tetos delas e, então, emite a `Credential` XLS-70. A `URI` dessa `Credential` aponta para um recibo de atestação assinado pelo Verificador, com o `id` e o hash da VC verificada. Os Permissioned Domains listam o Verificador como emissor on-chain. Antes de propor o `LoanSet`, o Loan Broker exige do Tomador uma VP assinada sobre um desafio próprio e confere as provas, o status da VC, a `Credential` do Verificador no domínio do Vault e se o recibo atesta exatamente a VC apresentada. A avaliação de crédito em si é fictícia na PoC.
+DIDs no formato `did:xrpl:777:<conta>` identificam os participantes. O documento DID fica inteiro no ledger, em `DIDDocument`, com limite de 1024 bytes sob o `PistisLending`. Metodologias, listas de status, políticas do Verificador e recibos são publicados pelos serviços em endereços HTTPS terminados no `digestMultibase` SHA-256 do conteúdo.
 
-A aplicação organiza cinco papéis: Loan Broker, Depositante, Tomador, Emissor de Credenciais e Verificador. Pedidos de credencial, VCs, VPs e propostas circulam fora do ledger; atestação, aceite, depósitos e empréstimos são processados pelo ledger.
+O Emissor emite uma VC de resultado assinada com `eddsa-jcs-2022`, cifrada para a chave X25519 do titular e entregue diretamente a ele, sem publicação. O titular apresenta a VC em uma VP ao Verificador, que confere as provas, a validade, a revogação, sua política de emissores aceitos e os tetos da metodologia. Se aprovada, cria a `Credential` no ledger, cuja `URI` aponta para um recibo público assinado com o identificador e o resumo da VC, sem os valores da avaliação.
+
+O Tomador apresenta também a VC ao Originador, que verifica sua correspondência com a atestação e obtém os limites de valor e prazo antes de negociar o empréstimo. Essa verificação da aplicação não substitui a autorização imposta pelo ledger. A análise de crédito utiliza valores de demonstração e não integra o escopo do protótipo.
 
 ---
 
@@ -30,7 +31,6 @@ A aplicação organiza cinco papéis: Loan Broker, Depositante, Tomador, Emissor
 - [🚀 Instalação](#-instalação)
 - [▶ Como Executar](#-como-executar)
 - [🔌 API](#-api)
-- [🔬 Testes Standalone](#-testes-standalone)
 - [🧹 Limpeza](#-limpeza)
 - [📄 Código-fonte](#-código-fonte)
 
@@ -40,55 +40,60 @@ A aplicação organiza cinco papéis: Loan Broker, Depositante, Tomador, Emissor
 
 ```text
 xrpl-tcc/
-├── docker/                        # Execução do XRPL por imagem pronta
-│   ├── compose.yaml               # Nó XRPL e avanço dos ledgers
-│   ├── xrpld.cfg                  # Portas, persistência e amendments locais
-├── data/                          # Arquivos de estado, logs, DIDs, VCs e VPs
+├── .github/workflows/             # Testes, imagem dos serviços e implantação
+├── deploy/services/
+│   ├── compose.yaml              # Cinco serviços por papel e volumes próprios
+│   ├── Dockerfile                # Imagem Python do backend
+│   ├── deploy.sh                 # Atualização dos serviços no servidor
+│   ├── split-env.py              # Separa configuração e segredos por papel
+│   ├── fund-accounts.py          # Financiamento das cinco contas
+│   └── nginx/                    # Proxy reverso para as APIs públicas
+├── data/                         # Políticas, metodologia e regras de emissão
 ├── src/
 │   ├── pistis/
-│   │   ├── application/           # Operações por papel
-│   │   │   ├── loan_broker/       # Políticas, Domínios, Vault e Originação
-│   │   │   ├── depositante/         # Credenciamento e Liquidez
-│   │   │   ├── tomador/          # Credenciamento, Originação e Pagamento
-│   │   │   ├── emissor_de_credenciais/ # Pedidos, Emissão de VCs e Revogação na lista de status
-│   │   │   └── verificador/       # Verificação da VC, Atestação on-chain e Sincronização
-│   │   ├── infrastructure/        # Configuração, assinatura, RPC, persistência e logs
-│   │   └── web/                   # API HTTP do navegador e API entre serviços
-│   └── xrpl/extensions/           # Campos de Pistis no codec do xrpl-py
+│   │   ├── application/
+│   │   │   ├── loan_broker/       # Originador: domínios, Vault e originação
+│   │   │   ├── depositante/      # Credenciamento, depósito e saque
+│   │   │   ├── tomador/          # Credenciamento, empréstimo e pagamento
+│   │   │   ├── emissor_de_credenciais/ # Emissão e revogação de VCs
+│   │   │   └── verificador/      # Atestação no ledger e sincronização
+│   │   ├── infrastructure/      # Configuração, RPC, criptografia e persistência
+│   │   └── web/                 # API pública e API interna entre serviços
+│   └── xrpl/extensions/          # Campos de Pistis no codec do xrpl-py
 ├── tests/
-│   ├── loan_broker/               # Scripts standalone do Loan Broker
-│   ├── depositante/               # Scripts standalone do Depositante
-│   ├── tomador/                   # Scripts standalone do Tomador
-│   ├── emissor_de_credenciais/    # Scripts standalone do Emissor
-│   ├── verificador/               # Scripts standalone do Verificador
-│   ├── fluxo/                     # Fluxo ponta a ponta do Verificador no nó local
-│   ├── unit/                      # Testes unitários offline
-│   └── utils/                     # RPC, assinatura, estado, regras e logs dos testes
-├── docs/                          # Diagramas de sequência e plano do Verificador
-├── scripts/project.py             # Rotinas auxiliares de orquestração do Makefile
-├── Makefile                       # Preparação, execução e limpeza do ambiente
-└── requirements.txt               # Dependências Python
+│   ├── loan_broker/              # Operações individuais do Originador
+│   ├── depositante/              # Operações individuais do Depositante
+│   ├── tomador/                  # Operações individuais do Tomador
+│   ├── emissor_de_credenciais/    # Operações individuais do Emissor
+│   ├── verificador/              # Operações individuais do Verificador
+│   ├── fluxo/                    # Fluxo ponta a ponta pelos casos de uso
+│   ├── scenarios/                # Cenários de avaliação do protocolo
+│   ├── unit/                     # Testes unitários sem acesso à rede
+│   ├── data/                     # Configuração e estado próprios dos testes
+│   └── utils/                    # Suporte aos scripts
+├── evidence/                     # Evidências por execução e cenário
+├── docs/                         # Diagramas e documentação de apoio
+└── requirements.txt              # Versões das bibliotecas Python
 ```
-
 
 [⬆ Voltar ao topo](#topo)
 
 ---
 
-# 🧬 Dependências do projeto
+# 🧬 Dependências do Projeto
 
-| Dependência | Uso |
+| Tecnologia | Uso |
 |---|---|
-| [xrpl-module](https://github.com/brunolima2696/xrpl-module) | Fork do `rippled` com a extensão `PistisLending` |
-| [Python 3.13](https://www.python.org/) | Execução da aplicação e dos testes da PoC. |
+| [xrpl-module](https://github.com/brunolima2696/xrpl-module) | Fork do `rippled` com o amendment `PistisLending` |
+| Python 3.12 | Versão utilizada na imagem do backend e no workflow de testes |
+| `xrpl-py` 5.0.0 | Contas, assinatura e serialização de transações |
+| PyNaCl | Assinaturas Ed25519 e cifragem sealed box X25519 das VCs |
+| `requests` | Chamadas JSON-RPC, comunicação entre serviços e leitura de documentos |
+| `python-dotenv` | Leitura da configuração nas ferramentas administrativas e nos testes |
 
-As versões das bibliotecas Python estão fixadas em [requirements.txt](requirements.txt). A API usa o servidor HTTP da biblioteca padrão; `requests` realiza as chamadas JSON-RPC e `python-dotenv` carrega o `.env`.
+As versões estão fixadas em [requirements.txt](requirements.txt). A API utiliza o servidor HTTP da biblioteca padrão. O codec acrescenta os campos `BorrowerDomainID` e `CredentialIssuer`; `CredentialType` já existe no protocolo.
 
-PyNaCl (libsodium) implementa as assinaturas Ed25519 das provas `eddsa-jcs-2022` e a cifragem das VCs (sealed box X25519); `base58` codifica as chaves Multikey e o `proofValue` em multibase base58btc.
-
-O Compose em `docker/` baixa uma imagem publicada pelo build do GitHub Actions no GHCR. Não é necessário compilar o `rippled` localmente. 
-
-As extensões são documentadas no [repositório do fork](https://github.com/brunolima2696/xrpl-module).
+A imagem do backend é publicada no GHCR como `ghcr.io/brunolima2696/pistis-services`. A imagem modificada do `rippled` é distribuída separadamente pelo repositório do fork; não é necessário compilá-la para executar os serviços.
 
 [⬆ Voltar ao topo](#topo)
 
@@ -98,39 +103,59 @@ As extensões são documentadas no [repositório do fork](https://github.com/bru
 
 ## Pré-requisitos
 
-- Docker com Docker Compose v2. No Windows, Docker Desktop com containers Linux.
-- Python 3.13, utilizado na validação do protótipo.
-- Git; os comandos abaixo usam Bash, inclusive Git Bash no Windows.
-- GNU Make 4.4.1, para executar os comandos abaixo.
+- Instância EC2 Linux com Docker e Docker Compose v2, Git, Nginx e certificado HTTPS.
+- Rede privada XRPL já configurada, com `PistisLending` e suas dependências habilitados, validadores e observador acessíveis aos serviços.
+- Rede Docker `pistis-network_pistis` disponível no host dos serviços, conforme o Compose versionado.
+- Python com as dependências do projeto para executar ferramentas administrativas e testes.
+- Acesso ao GHCR e ao servidor de implantação por SSH.
 
-## Clonar e instalar
+O Compose de `deploy/services/` inicia as APIs, não os validadores. A configuração dos nós e do consenso pertence à infraestrutura da rede XRPL.
+
+## Preparar configuração e contas
+
+Clone o repositório do backend e prepare um ambiente Python para as ferramentas administrativas:
 
 ```bash
-git clone https://github.com/brunolima2696/xrpl-tcc
+git clone https://github.com/brunolima2696/xrpl-tcc.git
 cd xrpl-tcc
-make env
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-`make env` cria a `.venv`, instala as dependências e copia `.env.example` para `.env` caso o arquivo ainda não exista. Um `.env` existente é preservado. Os comandos do Makefile utilizam o Python da `.venv`.
+Preencha as seeds e os endereços das cinco contas no `.env` privado de administração. As contas devem ser Ed25519, pois suas chaves também assinam os documentos. Depositante e Tomador usam ainda chaves X25519 próprias, em `DEPOSITANTE_ENCRYPTION_KEY` e `TOMADOR_ENCRYPTION_KEY`. Os comandos de geração constam no `.env.example`.
 
-O desenvolvimento e o build do protocolo ficam no repositório externo `xrpl-module`; este projeto usa apenas a imagem pronta.
+Configure duas políticas independentes:
 
-## Configurar o .env
+- `data/rules.json`: pares Verificador–tipo aceitos pelos domínios de Depositantes e Tomadores.
+- `data/verificador/politica.json`: pares Emissor de Credenciais–tipo cujas VCs o Verificador aceita atestar.
 
-Preencha o `.env` criado por `make env` na raiz. O `.env.example` não traz seeds nem chaves: o repositório é público. Os comandos para gerar contas e chaves de cifragem estão no próprio `.env.example`.
+A metodologia e as regras por tipo ficam em `data/emissor_de_credenciais/`. Os endereços das políticas devem corresponder às contas da implantação.
 
-As contas dos cinco papéis são **Ed25519** (seed `sEd...`), pois a chave da conta assina as VCs, as VPs, a lista de status e os recibos de atestação (`#key-1` do DID). Depositante e Tomador têm ainda uma chave **X25519** separada (`TOMADOR_ENCRYPTION_KEY`, `DEPOSITANTE_ENCRYPTION_KEY`), publicada em `keyAgreement` e usada só para decifrar a VC.
+Gere os arquivos privados de cada serviço:
 
-Duas políticas ligam os papéis. O `rules.json` do Loan Broker (`LOAN_BROKER_RULES_PATH`) lista, para cada papel, o **Verificador** e os tipos aceitos, pois é ele o emissor on-chain dos domínios. A política do Verificador (`VERIFICADOR_POLICY_PATH`, padrão `data/verificador/politica.json`; nos scripts, `VERIFICADOR_TEST_POLICY_PATH`) lista os Emissores de Credenciais e os tipos cujas VCs ele atesta:
-
-```json
-{"version": 1, "accepted": [{"issuer": "<Emissor>", "credentialTypes": ["PISTIS:DEPOSITOR:v1", "PISTIS:CREDIT-ELIG:B:v1"]}]}
+```bash
+python deploy/services/split-env.py
 ```
 
-Ao trocar uma conta, atualize o endereço do Verificador nos `rules.json`, o do Emissor nas políticas do Verificador e republique os DIDs. Os `rules.json` e `politica.json` do repositório ainda trazem o Emissor da implantação (`r4MjPAk…`); o endereço do Verificador da implantação ainda não existe, então ajuste os arquivos às contas do seu `.env` antes de criar domínios. `PISTIS_DID_NETWORK_ID` (padrão `777`) compõe o DID; `PISTIS_CHALLENGE_TTL` e `PISTIS_VERIFICATION_MAX_AGE` limitam, em segundos, a validade do desafio e da verificação da VP.
+O comando cria `deploy/services/env/<papel>.env`, contendo a seed do próprio papel, os endereços públicos dos participantes e o token compartilhado entre serviços. Os titulares recebem também sua chave X25519. A seed gênese e as seeds dos outros papéis não entram nesses arquivos. Use `--api-tokens` para exigir também um token próprio na API pública de cada papel. Não versione nem publique esses arquivos.
 
+## Configurar a implantação
 
-Os caminhos relativos partem da raiz do projeto. As portas do nó são definidas no Compose e no `xrpld.cfg`. Mudar somente o `.env` não altera essas portas.
+Transfira os arquivos privados para `deploy/services/env/` no host EC2 e crie `deploy/services/.env` com:
+
+```dotenv
+PISTIS_IMAGE_TAG=main
+PISTIS_PUBLIC_DOMAIN=<dominio-da-implantacao>
+PISTIS_CORS_ORIGINS=https://<site>.netlify.app
+```
+
+No Compose, confira os endpoints JSON-RPC, os hosts permitidos e o identificador da rede. O Originador usa `http://val-1:5005`; os demais serviços usam `http://obs:5005`. Esses nomes precisam ser resolvíveis no ambiente implantado. Os serviços recebem `PISTIS_ROLE` e não carregam o `.env` compartilhado da raiz.
+
+Instale a configuração de proxy de `deploy/services/nginx/`, ajustando os domínios, e configure os certificados HTTPS. Publique apenas as interfaces necessárias; a API entre serviços, na porta 8090, não deve ser exposta à Internet.
+
+Confira o endereço do servidor, os domínios e os caminhos de instalação no proxy, no workflow e no script de deploy para que correspondam à instância EC2 utilizada. Alterar apenas o `.env` não atualiza as referências fixas desses arquivos.
 
 [⬆ Voltar ao topo](#topo)
 
@@ -138,101 +163,153 @@ Os caminhos relativos partem da raiz do projeto. As portas do nó são definidas
 
 # ▶ Como Executar
 
-Execute os comandos a partir da raiz `xrpl-tcc`.
+Os comandos de administração abaixo são executados no host dos serviços, com a rede XRPL já operacional.
 
-## Comandos disponíveis
-
-```bash
-make help
-```
-
-O Makefile chama `scripts/project.py`, que organiza as operações Python e Docker Compose. A parada e a limpeza são descritas em [Limpeza](#-limpeza).
-
-## 1. Iniciar a chain
-
+## 1. Iniciar os serviços
 
 ```bash
-make up
+cd deploy/services
+docker compose pull
+docker compose up -d
+docker compose ps
 ```
 
-Com o Docker em execução, `make up` inicia o XRPL e aguarda os serviços ficarem saudáveis. A imagem ausente é baixada do GHCR. Imagens já disponíveis são reutilizadas. Não há compilação local. `make status` mostra também containers parados.
+Os cinco serviços usam a mesma imagem e volumes separados:
 
-Para apenas baixar a imagem antecipadamente, sem iniciar serviços, use `make pull`.
+| Serviço | Papel | Porta HTTP no host | Nó XRPL |
+|---|---|---|---|
+| `loan-broker` | Originador | `127.0.0.1:8081` | `val-1:5005` |
+| `depositante` | Depositante | `127.0.0.1:8082` | `obs:5005` |
+| `tomador` | Tomador | `127.0.0.1:8083` | `obs:5005` |
+| `emissor-de-credenciais` | Emissor de Credenciais | `127.0.0.1:8084` | `obs:5005` |
+| `verificador` | Verificador | `127.0.0.1:8085` | `obs:5005` |
 
-| Serviço | Função |
-|---|---|
-| `xrpld-local` | Executa o nó standalone com a extensão Pistis |
-| `xrpld-ledger-closer` | Fecha os ledgers automaticamente, permitindo validar as transações |
+As portas de loopback são internas ao host; o acesso externo ocorre pelo proxy HTTPS em `https://<servico>.<dominio>/poc-pistis/`. A comunicação entre serviços utiliza a porta 8090 na rede Docker e exige `PISTIS_PEER_TOKEN`.
 
-Confira o nó:
+Para verificar um serviço:
 
 ```bash
-docker exec xrpld-local /usr/local/bin/xrpld \
-  server_info --conf=/etc/xrpld/xrpld.cfg
+curl https://<servico>.<dominio>/poc-pistis/health
 ```
 
-Aguarde o estado `full` e os dois serviços em execução. A seção `[features]` de `docker/xrpld.cfg` inclui `DID`, `PistisLending` e suas dependências. O entrypoint já está incluído na imagem; não é necessário um Dockerfile local.
+Essa rota verifica a vida da API, não o consenso nem a disponibilidade do nó XRPL.
 
+## 2. Financiar as contas
 
-| Serviço | Endereço |
-|---|---|
-| JSON-RPC público local | `http://127.0.0.1:5005` |
-| JSON-RPC administrativo | `127.0.0.1:5006`, somente dentro do container |
-| API Pistis | `http://localhost:8080/poc-pistis/api/`, com `PISTIS_API_PORT=8080` |
-| Documentos públicos | `http://localhost:8080/poc-pistis/documentos/<digest>`, sem token; o endereço publicado usa `https://<papel>.${PISTIS_PUBLIC_DOMAIN}` |
-
-## 2. Preparar e financiar as contas
-
-Com as cinco seeds configuradas no `.env`, execute:
+Em uma sessão administrativa com acesso RPC à rede privada, execute a partir da raiz do projeto:
 
 ```bash
-make fund
+python deploy/services/fund-accounts.py --url <url-json-rpc> --amount 1000
 ```
 
-O comando executa os cinco scripts de funding, transferindo **10.000 XRP** da genesis para cada papel. Aguarde `tesSUCCESS` em cada operação. Se as contas já estiverem financiadas, não é necessário repetir esta etapa, pois cada execução envia novamente o saldo.
+O script transfere 1.000 XRP de teste da conta gênese para cada um dos cinco papéis e informa o resultado validado. Repetir o comando transfere o valor novamente. A `GENESIS_SEED` fica no ambiente administrativo, nunca nos serviços.
 
-## 3. Iniciar a API
+## 3. Roteiro de execução pela interface
+
+Com os serviços disponíveis, as contas financiadas e a interface publicada apontando para as APIs, execute as quatro etapas abaixo. As operações da interface chamam o backend do papel correspondente. Confirme as operações quando solicitado e aguarde a conclusão antes de prosseguir. Se um identificador ainda não aparecer, use **Atualizar contexto**.
+
+O exemplo utiliza cobertura de **100 XRP**, depósito de **500 XRP** e empréstimo de **100 XRP**, em uma parcela e sem juros. Esses valores deixam margem para reservas e taxas nas contas financiadas com 1.000 XRP. Use contas e objetos próprios do experimento, sem repetir a criação de objetos já registrados.
+
+### 3.1. Configuração de identidade
+
+1. **Emissor de Credenciais → DID → Publicar metodologia:** utilize o catálogo do projeto deixando o arquivo vazio, ou envie o catálogo desejado. A operação publica as regras por tipo e o catálogo que as referencia.
+2. **Emissor de Credenciais → DID → Publicar lista de status:** publique a lista de revogação antes da primeira emissão.
+3. **Emissor de Credenciais → DID → Publicar DID:** deixe o arquivo vazio para gerar o documento da conta com as referências à metodologia e à lista de status.
+4. **Verificador → Política → Consultar política:** confira os pares Emissor–tipo configurados em `politica.json`. Eles devem incluir o Emissor e os tipos utilizados neste roteiro.
+5. **Verificador → Política → Publicar política:** publique o documento que declara quais VCs o Verificador aceita atestar.
+6. **Verificador → DID → Publicar DID:** gere o documento com a chave de assinatura e a referência à política publicada.
+7. **Depositante e Tomador → DID → Publicar DID:** realize a operação em cada papel, deixando o arquivo vazio para gerar o documento com a chave Ed25519 e a chave X25519 do titular.
+8. **Originador → DID → Publicar DID:** registre também sua identidade. Esse registro não é requisito para a criação do empréstimo.
+
+### 3.2. Configuração do Lending Protocol
+
+1. **Originador → Política:** confira ou edite as regras de Depositantes e Tomadores e clique em **Salvar regras**. Informe o **Verificador**, não o Emissor da VC, como emissor on-chain. Para este exemplo, aceite `PISTIS:DEPOSITOR:v1` para o Depositante e `PISTIS:CREDIT-ELIG:B:v1` para o Tomador. Salvar o JSON não altera domínios já criados.
+2. **Originador → Domínios → Criar domínio do Depositante:** selecione o par Verificador–`PISTIS:DEPOSITOR:v1` e confirme.
+3. **Originador → Domínios → Criar domínio do Tomador:** selecione o par Verificador–`PISTIS:CREDIT-ELIG:B:v1` e confirme.
+4. **Originador → Vault → Criar Vault privado:** confira `DomainID` e `BorrowerDomainID`; mantenha o limite do Vault em **100.000 XRP** e crie o objeto.
+5. **Originador → LoanBroker → Registrar LoanBroker:** confira o `VaultID` e mantenha o **Limite total de crédito** em **10.000 XRP**.
+6. **Originador → Cobertura → Depositar cobertura:** confira o `LoanBrokerID` e informe **100 XRP**.
+
+### 3.3. Autorização e consulta do Depositante
+
+1. **Depositante → Consultar Vault:** informe ou confira o `VaultID` e consulte os pares aceitos pelos domínios antes de solicitar a credencial.
+2. **Depositante → DID → Consultar e baixar DID e metodologia do Emissor:** informe a conta do Emissor de Credenciais e consulte sua metodologia. Essa conta é distinta da conta do Verificador listada no domínio.
+3. **Depositante → Solicitar VC:** selecione o Emissor e o tipo `PISTIS:DEPOSITOR:v1`. A VP de evidências é opcional; deixe o arquivo vazio para o teste mínimo e clique em **Solicitar VC**.
+4. **Emissor de Credenciais → Verificar Pedidos → Verificar pedidos:** abra o pedido do Depositante e clique em **Usar pedido na emissão**.
+5. **Emissor de Credenciais → Emitir VC:** confira o solicitante e o tipo; deixe a expiração vazia para utilizar a validade da metodologia e clique em **Emitir VC**. A VC cifrada é entregue ao Depositante, sem criar Credential no ledger.
+6. **Depositante → VCs recebidas → Consultar VCs recebidas:** selecione a VC emitida e clique em **Solicitar atestação ao Verificador**. O serviço obtém o desafio e envia a VP assinada automaticamente.
+7. **Verificador → Credenciais → Pedidos de atestação:** selecione a apresentação do Depositante e clique em **Verificar e criar Credential**. Aguarde o registro da atestação no ledger.
+8. **Depositante → Credenciais Pendentes → Consultar credenciais pendentes:** selecione a Credential emitida pelo Verificador e clique em **Aceitar credencial**.
+9. **Depositante → Depósito → Depositar:** confira o `VaultID`, informe **500 XRP** e confirme.
+10. **Depositante → Verificar Credenciais:** confira a Credential aceita. A consulta de carteira pode ser realizada novamente após a originação, para exibir o empréstimo e o recibo disponíveis.
+
+### 3.4. Autorização do Tomador e ciclo do empréstimo
+
+1. **Tomador → Consultar Vault:** confira o `VaultID` e a política de Tomadores antes de solicitar a VC.
+2. **Tomador → DID → Consultar e baixar DID e metodologia do Emissor:** informe a conta do Emissor e confira a metodologia para a classe B.
+3. **Tomador → Solicitar VC:** selecione o Emissor e `PISTIS:CREDIT-ELIG:B:v1`; deixe a VP opcional vazia e solicite a VC.
+4. **Emissor de Credenciais → Verificar Pedidos:** abra o pedido do Tomador e clique em **Usar pedido na emissão**.
+5. **Emissor de Credenciais → Emitir VC:** confira os dados. Para o exemplo, deixe expiração, limite recomendado, prazo máximo e data da avaliação vazios, utilizando os padrões da metodologia: classe B, limite de **500 XRP**, prazo máximo de **180 dias** e validade de **60 dias**. Clique em **Emitir VC**.
+6. **Tomador → VCs recebidas → Consultar VCs recebidas:** selecione a VC e clique em **Solicitar atestação ao Verificador**.
+7. **Verificador → Credenciais → Pedidos de atestação:** selecione a apresentação do Tomador e clique em **Verificar e criar Credential**.
+8. **Tomador → Credenciais Pendentes:** consulte, selecione a Credential e clique em **Aceitar credencial**.
+9. **Originador → Verificação do Tomador → Gerar desafio:** confira a conta do Tomador e o `VaultID`.
+10. **Tomador → Apresentar Credencial → Apresentar credencial:** deixe os campos vazios para utilizar a última VC recebida e o desafio aberto do Originador. Execute esta etapa antes de o desafio expirar.
+11. **Originador → Verificação do Tomador → Verificações recebidas:** selecione a apresentação e clique em **Verificar apresentação selecionada**. Confira a aprovação, o limite e o prazo obtidos da VC.
+12. **Originador → Originação → Criar Proposta:** confira o `LoanBrokerID` e a conta do Tomador; informe **100 XRP**, **1 parcela**, intervalo **01:00:00** em `DD:HH:MM` e juros **0%**. Clique em **Preparar e assinar proposta**. O intervalo de um dia define o vencimento da parcela única.
+13. **Tomador → Originação → Consultar Propostas:** selecione a proposta recebida, revise os termos e clique em **Aceitar proposta selecionada**. Essa operação acrescenta a assinatura do Tomador e submete `LoanSet` ao ledger.
+14. **Tomador → Consultar Empréstimo → Consultar empréstimo:** confira o `LoanID`, os valores e os campos `CredentialIssuer` e `CredentialType` registrados.
+15. **Depositante → Consultar carteira → Consultar carteira:** confira `VaultID` e `LoanBrokerID` e consulte o empréstimo e o recibo atual da atestação. Os limites dessa consulta estão descritos na seção API.
+16. **Tomador → Pagamento → Pagar empréstimo:** confira o `LoanID` e informe **100 XRP** para quitar o empréstimo do exemplo, sem juros ou taxas contratuais. Consulte novamente o Loan para confirmar a ausência de saldo e parcelas pendentes.
+17. **Tomador → Encerramento → Encerrar empréstimo:** exclua o Loan quitado. A liquidez permanece no Vault; não é necessário realizar saque ao final do roteiro.
+
+O roteiro usa o Originador como primeiro signatário, mas a interface também permite iniciar a proposta pelo Tomador e aceitá-la pelo Originador. Enquanto uma proposta aguarda aceite, não realize outra transação da conta que a preparou.
+
+Pedidos, VCs cifradas, desafios, VPs e propostas circulam pela API interna entre os papéis. Cada parte mantém sua cópia das propostas. A transação parcialmente assinada não é registrada no ledger; só a operação completa é submetida.
+
+A verificação do Tomador pelo Originador pode ser reutilizada durante `PISTIS_VERIFICATION_MAX_AGE` (padrão: 3.600 segundos). Antes de assinar a proposta, o Originador reconfere o status da VC, o vínculo com a atestação e os limites de valor e prazo. O desafio da VP tem uso único e validade de `PISTIS_CHALLENGE_TTL` (padrão: 300 segundos).
+
+O Emissor revoga VCs pela lista de status e atualiza o DID. A reemissão revoga as VCs anteriores do mesmo titular e papel, inclusive de outro tipo. O Verificador executa manualmente `sync_attestations` para excluir as Credentials cujas VCs foram revogadas ou expiraram. Até a sincronização, uma revogação da VC não equivale à exclusão da Credential; a expiração registrada é aplicada pelo próprio ledger. Empréstimos já originados continuam sujeitos às suas regras de pagamento e encerramento.
+
+## Atualizar a implantação
+
+O workflow [services-image.yml](.github/workflows/services-image.yml) executa testes unitários, constrói a imagem e publica as tags `main` e `sha-<commit>` no GHCR. É acionado manualmente ou por pushes no `main` que alterem os caminhos definidos no workflow; uma mudança apenas no README não dispara esse build.
+
+Após o build, o job de deploy conecta ao host por SSH e executa `deploy/services/deploy.sh`. O script atualiza o código por avanço direto, baixa a imagem e recria os serviços necessários. O destino SSH é fixo no workflow e utiliza o secret `VPS_SSH_KEY` do environment `producao`.
+
+Para atualizar manualmente, com o código e a configuração já preparados no servidor:
 
 ```bash
-make run
+cd deploy/services
+docker compose pull
+docker compose up -d
+docker compose ps
 ```
 
-A API fica em <http://localhost:8080/poc-pistis/api/>. A porta vem de `PISTIS_API_PORT`; para substituí-la, use `make run PORT=<numero_da_porta>`. O processo permanece em primeiro plano e é encerrado com `Ctrl+C`. Para usar a interface, rode o [pistis-frontend](https://github.com/brunolima2696/pistis-frontend) apontando para essa URL e inclua a origem dele em `PISTIS_CORS_ORIGINS`.
-
-As seeds permanecem no servidor local. Os papéis representam contas configuradas, não sessões autenticadas de usuários. 
-
-Para rodar um serviço por papel, cada um só com a própria chave e trocando mensagens por HTTP, defina `PISTIS_ROLE`; a implantação em containers está em [`deploy/services/README.md`](deploy/services/README.md).
+Use `PISTIS_IMAGE_TAG=sha-<commit>` para selecionar uma revisão publicada. Alterações de segredos, proxy, certificados ou infraestrutura exigem administração própria; não são provisionadas pelo build da imagem.
 
 ## Persistência
 
-Os volumes nomeados `xrpl-local_xrpld-data` e `xrpl-local_xrpld-logs` preservam o ledger e os logs do nó entre execuções. `make stop` e `make down` mantêm esses volumes.
-
-Os documentos públicos de cada papel ficam em `data/<papel>/documentos/<digest>.json`. Num processo único, a leitura de um documento de outro papel vai direto a essa pasta; só um documento ausente é baixado do endereço público, e o hash é conferido nos dois casos.
-
+Cada serviço monta seu volume em `/data`, com estado, caixas de entrada, documentos e logs próprios. Os caminhos abaixo são internos a esse volume:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `data/state.json` | IDs usados pela API, conforme `STATE_FILE_PATH` |
-| `data/proposals.jsonl` | Propostas abertas, aceitas e descartadas |
-| `data/emissor_de_credenciais/pending.jsonl` | Pedidos de credencial e situação da emissão |
-| `data/emissor_de_credenciais/issued.jsonl` | VCs emitidas pelo Emissor, com o índice na lista de status e a situação (ativa ou revogada) |
-| `data/<titular>/vcs.jsonl` | VCs entregues pelo Emissor ao Depositante ou ao Tomador (envelope cifrado, tipo e validade) |
-| `data/<papel>/documentos/<digest>.json` | Documentos públicos do papel, servidos em `/poc-pistis/documentos/<digest>` |
-| `data/verificador/politica.json` | Pares (Emissor, `CredentialType`) aceitos pelo Verificador, conforme `VERIFICADOR_POLICY_PATH` |
-| `data/verificador/challenges.jsonl`, `presentations.jsonl`, `verifications.jsonl` | Desafios, VPs recebidas dos titulares e resultado de cada verificação do Verificador |
-| `data/verificador/attestations.jsonl` | Atestações: titular, tipo, VC, recibo, hash do `CredentialCreate` e situação (ativa, substituída, revogada, expirada) |
-| `logfile.jsonl` na pasta `data/<role>` de cada papel | Registros das operações da API ou dos testes |
-| `data/http-logfile.jsonl` | Registros de acesso HTTP, também exibidos no terminal |
-| `data/emissor_de_credenciais/upload/<pedido>.vp.json` | VP opcional associada ao pedido de credencial (caixa privada do Emissor) |
-| `data/loan_broker/challenges.jsonl` | Desafios emitidos pelo Loan Broker (uso único, validade curta) |
-| `data/loan_broker/presentations.jsonl` | VPs recebidas do Tomador |
-| `data/loan_broker/verifications.jsonl` | Resultado de cada verificação (subscrição): conta, Emissor da VC, Verificador atestante, recibo, classe de risco, limite, prazo, horário e hash da VP |
-| `data/<papel>/download/*.json` | Cópias locais de DIDs, metodologias e VPs, conforme o papel |
-| `tests/data/state.json` | IDs dos scripts standalone, conforme `STATE_TEST_FILE_PATH` |
-| `tests/data/proposals.jsonl` | Propostas `LoanSet` parcialmente assinadas pelos scripts (ao lado de `STATE_TEST_FILE_PATH`) |
-| `tests/data/emissor_de_credenciais/pending.jsonl` | Pedidos independentes dos scripts standalone |
+| `/data/state.json` | Identificadores e referências mantidos pelo serviço |
+| `/data/proposals.jsonl` | Cópia das propostas do Originador ou Tomador |
+| `/data/loan_broker/rules.json` | Regras usadas pelo Originador |
+| `/data/emissor_de_credenciais/pending.jsonl` | Pedidos e preparação das emissões |
+| `/data/emissor_de_credenciais/issued.jsonl` | VCs emitidas e situação de revogação |
+| `/data/emissor_de_credenciais/upload/<pedido>.vp.json` | VP opcional anexada ao pedido |
+| `/data/<titular>/vcs.jsonl` | VCs cifradas recebidas pelo titular |
+| `/data/<papel>/documentos/<digest>.json` | Documentos públicos publicados pelo papel |
+| `/data/verificador/politica.json` | Política de emissores e tipos aceitos |
+| `/data/<papel>/challenges.jsonl`, `presentations.jsonl`, `verifications.jsonl` | Desafios, apresentações e verificações do Originador ou Verificador |
+| `/data/verificador/attestations.jsonl` | Registro das atestações e seus recibos |
+| `/data/<papel>/logfile.jsonl` | Logs de operações |
+| `/data/http-logfile.jsonl` | Logs de acesso HTTP |
+| `/data/<papel>/download/` | Documentos baixados pelo serviço |
 
-Esses arquivos são gerados durante o uso. Preservar os volumes do Docker não substitui a preservação dos arquivos locais de estado, pedidos e propostas.
+Os nomes iguais em volumes diferentes não representam arquivos compartilhados. Os serviços consultam o estado público do Originador pela API interna. A persistência do ledger é independente dos volumes do backend; preserve ambos e as configurações privadas para retomar o experimento.
 
 [⬆ Voltar ao topo](#topo)
 
@@ -240,208 +317,67 @@ Esses arquivos são gerados durante o uso. Preservar os volumes do Docker não s
 
 # 🔌 API
 
-A interface fica no repositório [pistis-frontend](https://github.com/brunolima2696/pistis-frontend). Este projeto expõe a API que ela chama:
-
 | Rota | Função |
 |---|---|
-| `GET /poc-pistis/api/context?role=<papel>` | Contas, estado público (domínios, Vault, LoanBroker), políticas, regras e identidade do papel |
-| `POST /poc-pistis/api/<papel>/<operação>` | Executa uma operação do papel; corpo JSON com valores em texto; resposta `{"result": …}` ou `{"error": …}` |
-| `GET /poc-pistis/health` | Verificação de vida, sem autenticação |
+| `GET /poc-pistis/api/context?role=<papel>` | Contas, estado público, políticas e identidade do papel |
+| `POST /poc-pistis/api/<papel>/<operacao>` | Executa a operação; corpo JSON com valores em texto |
+| `GET /poc-pistis/documentos/<digest>` | Documento público, sem token, conferível pelo resumo |
+| `GET /poc-pistis/health` | Verificação de vida da API, sem token |
 
-`<papel>` é `loan-broker`, `depositante`, `tomador`, `emissor-de-credenciais` ou `verificador`. As operações de cada papel estão em `OPERATIONS`, em [`src/pistis/web/api.py`](src/pistis/web/api.py). As ligadas ao Verificador:
+Os papéis nas URLs são `loan-broker`, `depositante`, `tomador`, `emissor-de-credenciais` e `verificador`. Cada serviço executa apenas operações do próprio papel. As respostas das operações usam `{"result": ...}` ou `{"error": ...}`.
 
-| Papel | Operação | Função |
-|---|---|---|
-| `emissor-de-credenciais` | `publish_status_list` | Publica a lista de status; se o DID já existe, republica-o no ledger (`DIDSet`) |
-| `emissor-de-credenciais` | `issue_credential` | Emite a VC (com `credentialStatus`) e a entrega ao titular, sem transação; a reemissão para o mesmo titular e tipo revoga a VC anterior |
-| `emissor-de-credenciais` | `revoke_credential` | Liga o bit da VC (`vc_id`, ou papel, tipo e conta) e atualiza o DID |
-| `emissor-de-credenciais` | `consult_credentials` | VCs emitidas para um papel, com a situação de cada uma |
-| `depositante`, `tomador` | `list_vcs` | VCs recebidas do Emissor |
-| `depositante`, `tomador` | `request_attestation` | Pede desafio ao Verificador e entrega a VP com a VC escolhida (`vc_id`; padrão: a mais recente) |
-| `depositante`, `tomador` | `accept_credential` | `CredentialAccept`; o emissor padrão é o Verificador |
-| `tomador` | `present_credential` | VP ao Loan Broker com a VC escolhida (`vc_id`) |
-| `verificador` | `issue_challenge`, `list_presentations` | Desafio para um titular (`holder_address`) e VPs recebidas |
-| `verificador` | `verify_and_attest` | Verifica a VP (`presentation_id`; padrão: a mais recente pendente) e emite a `Credential` com `URI` = recibo; com outra VC do mesmo titular e tipo, substitui a `Credential` (`CredentialDelete` + `CredentialCreate`) |
-| `verificador` | `list_attestations`, `consult_policy`, `publish_policy` | Atestações registradas, política em uso e sua publicação (serviço `#politica` do DID) |
-| `verificador` | `sync_attestations` | Relê o status e a validade de cada atestação ativa e dá `CredentialDelete` nas VCs revogadas ou expiradas |
-| `verificador` | `revoke_attestation` | `CredentialDelete` de uma atestação (`attestation_id`, ou `subject_address` e `credential_type`) |
+| Papel | Operações principais |
+|---|---|
+| Todos | `upload_did`, `consult_did`, `download_did`, `consult_account`, `consult_logs` |
+| Originador | `consult_rules`, `save_rules`, `create_depositante_domain`, `create_tomador_domain`, `create_private_vault`, `set_loan_broker`, `deposit_cover`, `consult_domain`, `consult_vault` |
+| Originador | `issue_challenge`, `list_presentations`, `verify_presentation`, `prepare_loan`, `list_proposals`, `accept_proposal`, `discard_proposal` |
+| Emissor | `upload_methodology`, `publish_status_list`, `list_requests`, `consult_request`, `download_vp`, `issue_credential`, `consult_credentials`, `revoke_credential` |
+| Verificador | `consult_policy`, `publish_policy`, `issue_challenge`, `list_presentations`, `verify_and_attest`, `list_attestations`, `sync_attestations`, `revoke_attestation` |
+| Depositante e Tomador | `request_credential`, `list_vcs`, `download_vc`, `request_attestation`, `pending_credentials`, `accept_credential`, `active_credentials`, `consult_vault`, `consult_issuer` |
+| Depositante | `deposit`, `withdraw`, `consult_portfolio` |
+| Tomador | `present_credential`, `prepare_loan`, `list_proposals`, `sign_submit_loan`, `discard_proposal`, `consult_loan`, `pay_loan`, `delete_loan` |
+
+O pedido de VC pode incluir uma VP de evidências, opcional e privada do Emissor. A VP usada na atestação é outra apresentação, produzida pelo titular sobre o desafio do Verificador. No Tomador há ainda uma apresentação específica ao Originador.
+
+`verify_and_attest` registra a Credential com o Verificador como emissor e a URI do recibo. Uma atestação já existente para a mesma VC não gera nova transação; outra VC do mesmo titular e tipo exige exclusão e recriação da Credential, seguida de novo aceite pelo titular.
+
+`consult_portfolio` lê as políticas, os emissores e metodologias e os empréstimos do `LoanBrokerID` informado ou recuperado do estado. Atualmente não descobre todos os Originadores apenas pelo `VaultID` e busca o recibo na Credential atual: uma exclusão impede essa leitura e uma substituição pode apontar para uma VC posterior à originação. A operação não reconstrói a atestação histórica de cada Loan.
 
 | Variável | Uso |
 |---|---|
-| `PISTIS_CORS_ORIGINS` | Origens do front aceitas pelo navegador (ex.: `http://localhost:5173`) |
-| `PISTIS_API_TOKEN` | Opcional: quando definido, a API exige `Authorization: Bearer <token>` |
-| `PISTIS_ALLOWED_HOSTS` | Hosts aceitos além de `127.0.0.1` e `localhost` na porta da API |
+| `PISTIS_ROLE` | Papel exclusivo do serviço |
+| `PISTIS_JSON_RPC_URL` | Nó XRPL consultado pelo serviço |
+| `PISTIS_DID_NETWORK_ID` | Identificador da rede nos DIDs; deve corresponder à instância |
+| `PISTIS_PUBLIC_DOMAIN` | Domínio dos documentos e serviços publicados |
+| `PISTIS_CORS_ORIGINS` | Origens do frontend autorizadas para chamadas do navegador |
+| `PISTIS_API_TOKEN` | Quando definido, exige `Authorization: Bearer <token>` |
+| `PISTIS_ALLOWED_HOSTS` | Hosts aceitos pela API, além dos endereços de loopback na porta do serviço |
+| `PISTIS_PEER_TOKEN` | Token compartilhado da API interna |
+| `PISTIS_PEER_<PAPEL>_URL` | Endereço interno do serviço de outro papel |
+| `PISTIS_COUNTERPARTY_PREFIX` | Prefixo de assinatura da contraparte; padrão `53545800` |
 
-A implantação na vps, com HTTPS e atualização automática a partir do `main`, está em [`deploy/services/README.md`](deploy/services/README.md).
+Se `fixCleanup3_4_0` estiver ativo na rede, configure `PISTIS_COUNTERPARTY_PREFIX=43505400`. As seeds permanecem nos serviços; a API não implementa sessões individuais de usuários. Sem `PISTIS_API_TOKEN`, quem alcança a API pode operar a conta do papel. CORS restringe o navegador, mas não substitui autenticação nem bloqueia clientes sem o cabeçalho `Origin`.
 
-[⬆ Voltar ao topo](#topo)
-
----
-
-# 🔬 Testes Standalone
-
-## 1. Fluxo manual sobre a chain local
-
-Os scripts de `tests/` executam uma operação por módulo, sem depender da interface. Parâmetros ficam após os imports; `None` usa `.env`, regras e estado dos testes. Valores monetários dos scripts são em **drops**: `1000000` equivale a 1 XRP.
-
-Para executar esses módulos diretamente com `python`, ative a `.venv` preparada por `make env`:
-
-```bash
-# Git Bash no Windows
-source .venv/Scripts/activate
-
-# Linux/macOS
-source .venv/bin/activate
-```
-
-Após o funding, publique e registre os documentos. Os scripts `upload_did` geram o DID a partir da conta (`DID_FILE = None`); o do Emissor referencia a metodologia e a lista de status publicadas antes. A publicação da metodologia sobe primeiro as regras de emissão de cada tipo (`data/emissor_de_credenciais/regras/`) e grava no catálogo o endereço e o `digestMultibase` de cada uma; o DID aponta para o catálogo e para a lista de status (serviço `#status-list`). O DID do Verificador publica a chave que assina os recibos de atestação e aponta para a política publicada antes (serviço `#politica`):
-
-```bash
-python -m tests.emissor_de_credenciais.upload_methodology
-python -m tests.emissor_de_credenciais.publish_status_list
-python -m tests.emissor_de_credenciais.upload_did
-python -m tests.verificador.publish_policy
-python -m tests.verificador.upload_did
-python -m tests.depositante.upload_did
-python -m tests.tomador.upload_did
-python -m tests.depositante.consult_issuer
-python -m tests.tomador.consult_issuer
-```
-
-Cada pasta também possui `consult_did`; `loan_broker` oferece `upload_did` opcional. `upload_did` grava o documento no ledger (`DIDSet` com `DIDDocument`) e remove o `URI` de um DID antigo. Depois configure os objetos; os domínios usam os pares de `LOAN_BROKER_TEST_RULES_PATH`, que devem listar o Verificador:
-
-```bash
-python -m tests.loan_broker.create_depositor_domain
-python -m tests.loan_broker.create_borrower_domain
-python -m tests.loan_broker.create_private_vault
-python -m tests.loan_broker.set_loan_broker
-python -m tests.loan_broker.deposit_cover
-```
-
-Solicite as credenciais (a VP ao Emissor é opcional, `VP_FILE = None`) e examine os pedidos:
-
-```bash
-python -m tests.depositante.request_credential
-python -m tests.tomador.request_credential
-python -m tests.emissor_de_credenciais.list_requests
-```
-
-Em `tests/emissor_de_credenciais/issue_credential.py`, defina `ROLE = "depositante"` (ou informe `REQUEST_ID`). A expiração, o limite recomendado e o prazo máximo valem, por padrão, os tetos do tipo na metodologia publicada (classe A: 1.000 XRP, 360 dias, validade de 90 dias; B: 500 XRP, 180 dias, 60 dias; C: 100 XRP, 90 dias, 30 dias; Depositante: validade de 180 dias) e não podem excedê-los. A classe de risco é sempre a do `CredentialType`. A emissão não gera transação: a VC cifrada vai direto para o registro do titular (`list_vcs`), sem publicação. O titular a apresenta ao Verificador, que a atesta no ledger, e aceita a `Credential`:
-
-```bash
-python -m tests.emissor_de_credenciais.issue_credential
-python -m tests.depositante.list_vcs
-python -m tests.depositante.request_attestation
-python -m tests.verificador.verify_and_attest
-python -m tests.depositante.accept_credential
-python -m tests.depositante.deposit
-```
-
-Altere para `ROLE = "tomador"` antes de executar:
-
-```bash
-python -m tests.emissor_de_credenciais.issue_credential
-python -m tests.tomador.request_attestation
-python -m tests.verificador.verify_and_attest
-python -m tests.tomador.accept_credential
-```
-
-`request_attestation`, `present_credential` e `download_vc` usam a VC mais recente; para outra, informe `VC_ID` (o `id` mostrado por `list_vcs`). O `verify_and_attest` recusa a VC revogada, de Emissor fora da política ou acima dos tetos da metodologia.
-
-Apresente a credencial ao Loan Broker, prepare, submeta, pague e encerre. `prepare_loan` e o aceite pelo Tomador passam pelos casos de uso da API: sem verificação válida da VP, ou com principal ou prazo acima da VC, a proposta é recusada.
-
-```bash
-python -m tests.loan_broker.issue_challenge
-python -m tests.tomador.present_credential
-python -m tests.loan_broker.verify_presentation
-python -m tests.loan_broker.prepare_loan
-python -m tests.tomador.sign_submit_loan
-python -m tests.tomador.consult_loan
-python -m tests.tomador.pay_loan
-python -m tests.tomador.consult_loan
-python -m tests.tomador.delete_loan
-```
-
-O empréstimo padrão é de **100 XRP**, em uma parcela, sem juros ou taxas contratuais; taxas de transação do ledger continuam sendo cobradas. A liquidez permanece no Vault.
-
-Os scripts usam os mesmos casos de uso DID/VC/VP da API, mas mantêm pedidos, VCs recebidas, desafios, VPs, atestações e propostas próprios em pastas de teste. Os domínios usam `LOAN_BROKER_TEST_RULES_PATH` e o Verificador, `VERIFICADOR_TEST_POLICY_PATH`.
-
-Para revogar, o Emissor liga o bit da VC na lista de status (e atualiza o DID); o Verificador, ao sincronizar, apaga a `Credential` correspondente:
-
-```bash
-python -m tests.emissor_de_credenciais.consult_credentials
-python -m tests.emissor_de_credenciais.revoke_credential
-python -m tests.verificador.sync_attestations
-python -m tests.verificador.list_attestations
-```
-
-### Operações adicionais
-
-`python -m tests.<pasta>.<script>`:
-
-| Pasta | Scripts |
-|---|---|
-| `loan_broker` | `consult_vault`, `set_borrower_domain`, `withdraw_cover`, `delete_loan_broker`, `delete_vault`, `delete_permissioned_domain` |
-| `depositante` | `consult_vault`, `withdraw` |
-| `emissor_de_credenciais` | `publish_status_list`, `consult_credentials`, `revoke_credential` |
-| `verificador` | `issue_challenge`, `list_presentations`, `list_attestations`, `revoke_attestation`, `consult_policy`, `publish_policy` |
-| `depositante`, `tomador` | `list_vcs`, `download_vc` |
-
-A retirada de cobertura e a exclusão de objetos dependem das obrigações existentes. Não execute outra operação da conta do Loan Broker entre `prepare_loan` e `sign_submit_loan`.
-
-O prefixo de contraparte padrão é `53545800`. Se `fixCleanup3_4_0` estiver ativo, use `43505400` em `tests/tomador/sign_submit_loan.py` e em `PISTIS_COUNTERPARTY_PREFIX` para a API. A correção diferencia a assinatura principal da assinatura da contraparte, impedindo que uma seja reutilizada no papel da outra.
-
-Os parâmetros de cada script ficam imediatamente após os imports. Contas e regras devem corresponder ao `.env`.
-
-Os testes unitários das provas, da cifragem, da lista de status, dos recibos e do Verificador rodam offline:
-
-```bash
-python -m unittest discover -s tests/unit -t .
-```
-
-## 2. Fluxo ponta a ponta do Verificador
-
-`tests/fluxo/verificador.py` percorre o modelo inteiro no nó local, chamando as operações da API (`src.pistis.web.api.execute`). Com o nó no ar, na raiz do projeto (Git Bash):
-
-```bash
-PYTHONPATH=. .venv/Scripts/python.exe -m tests.fluxo.verificador
-```
-
-O script cria em memória contas Ed25519 novas para os cinco papéis e chaves X25519 para os titulares; do `.env` usa só `GENESIS_SEED`, para financiar as contas. Estado, logs, `rules.json` (com o Verificador da execução) e `politica.json` (com o Emissor da execução) ficam num diretório temporário, apagado ao fim de uma execução sem falhas (`PISTIS_KEEP_TMP=1` o preserva). Seeds e chaves privadas não vão para disco nem para a saída.
-
-| Cenário | Resultado esperado |
-|---|---|
-| S1 preparação | Metodologia, lista de status, DIDs, domínios com o Verificador, Vault privado, LoanBroker e cobertura |
-| S2 Depositante | VC → atestação → `Credential` com `Issuer` = Verificador e `URI` = recibo da VC → aceite → `VaultDeposit` |
-| S3 Tomador | VC → atestação → aceite → VP ao Loan Broker → `LoanSet` (Loan com `CredentialIssuer` = Verificador) → `LoanPay` → `LoanDelete` |
-| S4 rebaixamento | Reemissão com limite menor revoga a VC antiga; Verificador e Loan Broker recusam a antiga; a nova substitui a `Credential`; proposta acima do novo limite recusada |
-| S5 revogação | `revoke_credential` → `sync_attestations` apaga a `Credential` → `LoanSet` montado sem o gate off-chain recusado pelo ledger (`tecNO_PERMISSION`) |
-| S6 Emissor fora da política | O Verificador recusa a VC de um segundo Emissor |
-| S7 `Credential` de quem não está no domínio | `Credential` emitida direto pelo Emissor e aceita; `LoanSet` sem o gate recusado pelo ledger (`tecNO_PERMISSION`) |
-
-O script imprime uma linha `PASS`/`FAIL` por verificação, termina com código diferente de zero se algo falhar e grava as evidências em `evidence/verificador/<AAAAMMDD-HHMM>/` (um JSON por cenário, com hashes, resultados e verificações, e `summary.md`). Builds do fork anteriores à retirada do `VaultID` do `LoanSet` ainda exigem o campo; o S1 identifica a variante do nó e, nesse caso, o teste acrescenta o `VaultID` a cada `LoanSet` antes da primeira assinatura (registrado nas observações).
+As operações e parâmetros estão em [src/pistis/web/api.py](src/pistis/web/api.py) e nos casos de uso de `src/pistis/application/`.
 
 [⬆ Voltar ao topo](#topo)
 
 ---
+
 
 # 🧹 Limpeza
 
-Encerre a API com `Ctrl+C` antes de limpar o ambiente. Os comandos abaixo atuam sobre os containers.
+No host do backend, a partir de `deploy/services/`:
 
 | Comando | Efeito |
 |---|---|
-| `make stop` | Apenas **para** os containers. Preserva containers, volumes, imagem e arquivos locais. |
-| `make down` | **Remove** containers e redes; preserva volumes, imagem e arquivos locais. |
-| `make reset` | **Remove** containers, volumes e dados locais de execução. Preserva a imagem e exige confirmação `RESET`. |
-| `make purge` | Executa o **reset** e **também remove** a referência da imagem XRPL. Exige confirmação `PURGE`. |
+| `docker compose stop` | Para os serviços, preservando containers, volumes e imagens |
+| `docker compose up -d` | Inicia ou recria os serviços conforme a configuração e as imagens disponíveis |
+| `docker compose down` | Remove containers e rede gerenciada pelo Compose; preserva os volumes e imagens |
 
-Após `stop` ou `down`, use `make up` para retomar a chain com o mesmo ledger e `make run` para iniciar a API. Não é necessário financiar novamente contas que mantêm saldo.
+A rede `pistis-network_pistis` é externa ao Compose dos serviços e não é removida por ele. Esses comandos não param os nós XRPL nem apagam o ledger.
 
-`reset` e `purge` apagam os estados da aplicação e dos testes, os pedidos de credencial, as propostas, as transações parcialmente assinadas e os logs locais, incluindo os acessos HTTP. Respeitam os caminhos configurados no `.env` e preservam `.env`, `rules.json`, `.venv` e código-fonte. **Não há backup dos dados removidos.** Após a limpeza, execute `make up`, `make fund` e refaça a configuração pela API (ou pelo front).
-
-A limpeza também remove os documentos públicos publicados, os anexos de VP e os downloads JSON nas pastas de cada papel, tanto da API quanto dos testes. Preserva os documentos de exemplo em `data/` e suas cópias `.test.json` em `tests/data/`. Cópias salvas fora do projeto pelo navegador não são removidas.
-
+Remover os volumes do backend elimina pedidos, VCs recebidas, propostas, atestações, documentos e logs dos papéis, mas não desfaz os objetos já existentes no ledger. Não use `down -v` como reinicialização do experimento sem planejar a recuperação desses vínculos. Faça backup dos volumes e dos arquivos privados antes de qualquer exclusão; uma atualização de imagem não exige apagar volumes.
 
 [⬆ Voltar ao topo](#topo)
 
@@ -449,7 +385,7 @@ A limpeza também remove os documentos públicos publicados, os anexos de VP e o
 
 # 📄 Código-fonte
 
-- [Projeto Pistis / xrpl-tcc](https://github.com/brunolima2696/xrpl-tcc)
+- [Backend Pistis / xrpl-tcc](https://github.com/brunolima2696/xrpl-tcc)
 - [Fork do rippled / xrpl-module](https://github.com/brunolima2696/xrpl-module)
 
 [⬆ Voltar ao topo](#topo)

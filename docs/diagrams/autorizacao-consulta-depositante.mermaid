@@ -3,54 +3,58 @@ sequenceDiagram
     participant D as Depositante
     participant E as Emissor de Credenciais
     participant V as Verificador
-    participant APP as Aplicação Pistis
-    participant XRPL as XRP Ledger local
+    participant APP as Serviços Pistis
+    participant XRPL as Rede privada XRPL
 
-    Note over D,XRPL: Vault privado e domínio do Depositante (emissor on-chain = Verificador) configurados
-    Note over D,APP: Identidade configurada conforme a configuração de identidade
-    D->>APP: Consultar Vault — informar VaultID
-    APP->>XRPL: Consultar Vault e domínios associados
-    XRPL-->>APP: DomainID, BorrowerDomainID e pares aceitos
-    APP-->>D: Regras de credenciamento do Vault
+    Note over D,XRPL: Identidades, Vault privado e domínios configurados
 
-    D->>APP: Solicitar Credencial (Emissor, tipo#59; VP opcional)
-    APP->>APP: Conferir o par (Emissor, tipo) na política do Verificador e salvar pedido para o Emissor
-    E->>APP: Verificar Pedidos — selecionar pedido
-    APP-->>E: Exibir pedido#59; VP anexada, se houver, salva em data/emissor_de_credenciais/download
-    Note over E,APP: Análise fora do escopo#59; avaliação fictícia informada na emissão
-    E->>APP: Emitir VC para o pedido selecionado
-    APP->>XRPL: Consultar DID do Emissor e do Depositante
-    XRPL-->>APP: Documentos DID (campo DIDDocument): assertionMethod do Emissor e keyAgreement X25519 do Depositante
-    APP->>APP: Reservar índice na lista de status e incluir credentialStatus na VC
-    APP->>APP: Assinar VC (eddsa-jcs-2022) e cifrar (sealed box X25519)
-    APP->>APP: Entregar a VC cifrada ao Depositante (data/depositante/vcs.jsonl)#59; sem publicação nem transação
-    Note over APP: Pedido marcado como issued#59; a VC anterior do mesmo titular e tipo é revogada
+    D->>APP: Consultar Vault (VaultID)
+    APP->>XRPL: Consultar Vault e domínios
+    XRPL-->>APP: Pares aceitos
+    APP-->>D: Regras de credenciamento
 
-    D->>APP: Credenciais — solicitar atestação (VC escolhida)
-    APP->>APP: Desafio do Verificador para o Depositante
-    APP->>APP: Ler o envelope cifrado do registro do titular
-    APP->>APP: Decifrar VC e montar VP assinada (authentication, challenge e domain do Verificador)
-    APP-->>V: Entregar VP na caixa do Verificador
-    V->>APP: Atestação — verificar e atestar VP recebida
-    APP->>XRPL: Resolver DIDs do Depositante e do Emissor (DIDDocument)
-    APP->>APP: Baixar a lista de status do endereço #status-list e conferir o hash
-    APP->>APP: Verificar VP, challenge (consumido), prova da VC, validade e bit de revogação
-    APP->>APP: Conferir o par (Emissor, tipo) na política do Verificador
-    APP->>APP: Montar recibo de atestação (vc.id, digest da VC, credentialStatus) assinado pelo Verificador
-    APP->>APP: Publicar o recibo em /poc-pistis/documentos/<digest> do Verificador
-    APP->>XRPL: CredentialCreate pelo Verificador (Subject, CredentialType, URI = endereço do recibo, Expiration = validUntil)
-    XRPL-->>APP: Credencial emitida
-    D->>APP: Credenciais Pendentes — selecionar e aceitar
-    APP->>XRPL: CredentialAccept pelo Depositante (Issuer = Verificador)
-    XRPL-->>APP: Credencial aceita
+    D->>APP: DID — Consultar e baixar DID e metodologia do Emissor
+    APP->>XRPL: Consultar DID do Emissor
+    APP->>APP: Ler catálogo por sua URI e conferir hash
+    APP-->>D: Exibir documentos e salvar cópias no serviço
 
-    D->>APP: VCs recebidas — selecionar e baixar VC cifrada
-    APP->>APP: Ler o envelope cifrado do registro do Depositante
-    APP-->>D: Salvar em data/depositante/download
+    D->>APP: Solicitar VC (Emissor, tipo, VP opcional)
+    APP->>APP: Enviar pedido pela API interna ao serviço do Emissor
+    Note over E,APP: VP opcional guardada em upload. Download apenas quando solicitado
+    E->>APP: Verificar Pedidos — Usar pedido na emissão
+    E->>APP: Emitir VC
+    APP->>XRPL: Resolver DIDs do Emissor e do Depositante
+    APP->>APP: Assinar VC com status, cifrar para X25519 e entregar pela API interna
+    APP-->>D: VC disponível em VCs recebidas
+    opt Reemissão para o mesmo titular e papel, inclusive outro tipo
+        APP->>APP: Revogar VCs anteriores e publicar a lista atualizada
+        APP->>XRPL: DIDSet do Emissor com a nova referência
+    end
 
-    D->>APP: Depósito — fornecer XRP ao Vault
-    APP->>XRPL: VaultDeposit (VaultID, XRP)
-    XRPL->>XRPL: Verificar credenciamento do Depositante pelo DomainID
-    Note over XRPL: Validar Credential do Verificador aceita e não expirada
-    XRPL-->>APP: Depósito confirmado
-    APP-->>D: Liquidez depositada no Vault
+    D->>APP: VCs recebidas — Solicitar atestação ao Verificador
+    APP->>APP: Obter desafio, decifrar VC e enviar VP assinada pela API interna
+    V->>APP: Credenciais — Pedidos de atestação — Verificar e criar Credential
+    APP->>XRPL: Resolver DIDs do titular e do Emissor
+    APP->>APP: Verificar provas, desafio, validade, status e política do Verificador
+    APP->>APP: Publicar recibo assinado com ID e hash da VC
+    opt Existe Credential para outra VC do mesmo titular e tipo
+        APP->>XRPL: CredentialDelete pelo Verificador
+    end
+    APP->>XRPL: CredentialCreate (Subject, tipo, URI do recibo, Expiration da VC)
+    XRPL-->>APP: Credential criada
+
+    D->>APP: Credenciais Pendentes — Aceitar credencial
+    APP->>XRPL: CredentialAccept (Issuer = Verificador)
+    XRPL-->>APP: Credential aceita
+
+    D->>APP: Depósito — Depositar
+    APP->>XRPL: VaultDeposit (VaultID, valor)
+    XRPL->>XRPL: Validar Credential aceita e não expirada pelo domínio do Depositante
+    XRPL-->>D: Depósito confirmado
+
+    opt Consulta de carteira
+        D->>APP: Consultar carteira (VaultID, LoanBrokerID)
+        APP->>XRPL: Consultar políticas, Loans e Credentials atuais
+        APP->>APP: Resolver política, metodologias e recibos disponíveis por HTTPS
+        APP-->>D: Pares dos Loans e recibos atuais, sem reconstrução histórica
+    end
