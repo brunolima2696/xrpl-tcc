@@ -1,6 +1,6 @@
 # Cenários — rede `v12`
 
-Endpoint: `http://127.0.0.1:7005`. Gerado em 2026-12-07T06:16:30.922449+00:00.
+Endpoint: `http://127.0.0.1:7005`. Gerado em 2026-12-08T02:03:53.947518+00:00.
 
 | ID | condição | esperado | obtido | ok |
 |---|---|---|---|---|

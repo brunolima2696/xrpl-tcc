@@ -78,8 +78,9 @@ docker compose -f compose.baseline.yaml up -d --force-recreate
 
 ## Rede do XLS-66.7.2
 
-Usa a imagem `xrpld:pistis-on-develop-slim` (o `develop` do `rippled` com a extensão Pistis inerte),
-construída localmente a partir do `xrpl-module` e não publicada; `XRPLD_IMAGE_V12` aponta outra.
+Usa a imagem do branch `pistis-on-develop` do `xrpl-module` (o `develop` do `rippled` `d91e7475b` com
+a extensão Pistis inerte), publicada pelo CI e fixada por digest em `compose.v12.yaml`;
+`XRPLD_IMAGE_V12` aponta outra.
 
 ```bash
 ./gen-keys.sh v12

@@ -421,7 +421,7 @@ A avaliação da monografia combina três execuções: os cenários do protocolo
 | Rede | Imagem do `xrpld` | Origem |
 |---|---|---|
 | PoC (777) e linha de base (778) | `ghcr.io/brunolima2696/xrpld@sha256:289c42c4…` | `xrpl-module`, commit `7b675588a`; a 778 veta o `PistisLending` |
-| XLS-66.7.2 (779) | `xrpld:pistis-on-develop-slim` | `develop` do `rippled` (`d91e7475b`) com a extensão inerte e `LendingProtocolV1_2` suportada; construída localmente, **não publicada** |
+| XLS-66.7.2 (779) | `ghcr.io/brunolima2696/xrpld@sha256:2f5bf67b…` | `xrpl-module`, branch `pistis-on-develop` (commit `250b73a14`): `develop` do `rippled` (`d91e7475b`) com a extensão inerte e `LendingProtocolV1_2` suportada |
 | Modo local | a mesma da PoC | `docker/compose.yaml` |
 
 ## Redes
@@ -466,9 +466,9 @@ As rodadas de A01 (C01 na linha de base, X01 na 779) alimentam as métricas: lat
 | A01–A07, C01–C11 na rede da PoC | Cenários de autorização e de rejeição; quadro de resultados do protocolo | `evidence/pistis/20261207-1916` |
 | C01–C07 e BASE01 na linha de base | idem | `evidence/baseline/20261207-0222` |
 | C01–C07 na Devnet | idem | `evidence/devnet/20261207-0242` |
-| X01–X06 no XLS-66.7.2 | Comparação com o XLS-66 atual e o XLS-66.7.2 | `evidence/v12/20261207-0301` |
+| X01–X06 no XLS-66.7.2 | Comparação com o XLS-66 atual e o XLS-66.7.2 | `evidence/v12/20261207-2249` |
 | S1–S7, P01–P03, D1 | Cenários do fluxo com o Verificador e de confidencialidade; quadro de resultados da aplicação | `evidence/verificador/20261207-1937` |
-| Rodadas de A01, C01 e X01 | Quadro de métricas | `evidence/pistis/20261207-1937` a `-1946`; `evidence/baseline/20261207-0311` a `-0323`; `evidence/v12/20261207-0311` a `-0324` |
+| Rodadas de A01, C01 e X01 | Quadro de métricas | `evidence/pistis/20261207-1937` a `-1946`; `evidence/baseline/20261207-0311` a `-0323`; `evidence/v12/20261207-2257` a `-2307` |
 
 Os resultados (códigos e verificações) são determinísticos para a mesma imagem e os mesmos amendments; hashes, números de ledger e latências mudam a cada execução.
 
