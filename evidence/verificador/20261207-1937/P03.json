@@ -1,0 +1,85 @@
+{
+  "id": "P03",
+  "descricao": "Confidencialidade: o Originador lê a VC pela VP e a prova do Emissor protege o conteúdo",
+  "passou": true,
+  "erro": null,
+  "contas": {
+    "emissor_de_credenciais": {
+      "address": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+      "public_key": "EDFDE2238F5FC2594163B0EFE62CDDC04009D5905E92521493FD541C3CE007ACC1"
+    },
+    "verificador": {
+      "address": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+      "public_key": "ED7E9C732DADF0A56558E9B377945C17EB2D25F2EA119D7567134861A7AD92A5BE"
+    },
+    "loan_broker": {
+      "address": "rJd6WQHYJ6FSZjgphR7NqSks2dLXvge8i1",
+      "public_key": "EDBCE3A0C8BEDC251321750C20DFBBFD449F3158317376CFDB447DFA7EBF760F0C"
+    },
+    "depositante": {
+      "address": "rwFpjYPVqToLxABmhEovkenKMfTdWyWTM8",
+      "public_key": "ED638D0465321EEE3A4BC6669B3B7A3C0F64A8F944D511FB305321B9C51AE347F5"
+    },
+    "tomador": {
+      "address": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+      "public_key": "EDD220C94AEDFCAD37F1BE5F4EBB7D29160DDD75D341A4BA0F69F786DD669CD1D7"
+    },
+    "emissor_fora_da_politica": {
+      "address": "rwA8M8q3NrD8HeaVfjv49ogQ4yVvCtcbuF",
+      "public_key": "EDA5FC2F307F96C4CFE8A6ECF94A65105C433B9900274321E83599C4EE0EC721DB"
+    },
+    "tomador_s6": {
+      "address": "ra4H4KzCKsmBmXwv2rw3pTEf5iR6uDuxQu",
+      "public_key": "ED74CFEDD62E094592E52BAAD641C8D5F8FB92933A365869F46054BEE825514E17"
+    },
+    "tomador_s7": {
+      "address": "rMz7q7kwzmnGucKvy7mVLLkcdSYsTHoEPk",
+      "public_key": "ED6344778D42C6223E2B83821D78C8327F46AEA2480911D7B9BCFA797FBAAA6D18"
+    }
+  },
+  "etapas": [
+    {
+      "etapa": "loan_broker.issue_challenge",
+      "valores": {},
+      "ok": true,
+      "resultado": {}
+    },
+    {
+      "etapa": "loan_broker.verify_presentation",
+      "valores": {
+        "presentation_id": "639ec23b19fc4574943ea33fa3c73f54"
+      },
+      "ok": false,
+      "erro": "VP recusada: Prova da VC (Emissor): Assinatura eddsa-jcs-2022 inválida."
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "o Originador lê na VP o limite e o prazo da avaliação",
+      "ok": true,
+      "detalhe": {
+        "recommended_limit": {
+          "currency": "XRP",
+          "value": "437"
+        },
+        "max_term_days": 157
+      }
+    },
+    {
+      "descricao": "a assinatura confere com o DID do Emissor no ledger",
+      "ok": true,
+      "detalhe": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb"
+    },
+    {
+      "descricao": "loan_broker.verify_presentation recusada (Prova da VC)",
+      "ok": true,
+      "detalhe": "VP recusada: Prova da VC (Emissor): Assinatura eddsa-jcs-2022 inválida."
+    }
+  ],
+  "objetos": {},
+  "observacoes": [
+    "VP assinada pelo Tomador com a VC alterada (limite 999 XRP) e prova do Emissor original."
+  ],
+  "inicio": "2026-12-07T22:37:56.517422+00:00",
+  "fim": "2026-12-07T22:37:56.716124+00:00"
+}

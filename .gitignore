@@ -52,3 +52,6 @@ todo.txt
 /tests/data/*/vcs.jsonl
 /data/verificador/*.jsonl
 /tests/data/verificador/*.jsonl
+
+# Execuções do perfil local (tests.scenarios.run --network local) não vão para o repositório.
+evidence/local/

@@ -61,4 +61,14 @@ V12 = {
     "investment_period": 3600,
 }
 
-NETWORKS = {n["name"]: n for n in (PISTIS, BASELINE, DEVNET, V12)}
+LOCAL = {
+    **PISTIS,
+    "name": "local",
+    # Nó único do modo local (make up, docker/compose.yaml), com os resultados esperados da rede Pistis.
+    # O próprio nó faz as vezes de observador no A04, e não há comparação de hash entre nós.
+    "expected_as": "pistis",
+    "nodes": {},
+    "observer": "http://127.0.0.1:5005",
+}
+
+NETWORKS = {n["name"]: n for n in (PISTIS, BASELINE, DEVNET, V12, LOCAL)}

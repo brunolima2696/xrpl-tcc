@@ -1,0 +1,417 @@
+{
+  "id": "S3",
+  "descricao": "Tomador: VC, atestação, VP ao Loan Broker, LoanSet, pagamento e LoanDelete",
+  "passou": true,
+  "erro": null,
+  "contas": {
+    "emissor_de_credenciais": {
+      "address": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+      "public_key": "EDFDE2238F5FC2594163B0EFE62CDDC04009D5905E92521493FD541C3CE007ACC1"
+    },
+    "verificador": {
+      "address": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+      "public_key": "ED7E9C732DADF0A56558E9B377945C17EB2D25F2EA119D7567134861A7AD92A5BE"
+    },
+    "loan_broker": {
+      "address": "rJd6WQHYJ6FSZjgphR7NqSks2dLXvge8i1",
+      "public_key": "EDBCE3A0C8BEDC251321750C20DFBBFD449F3158317376CFDB447DFA7EBF760F0C"
+    },
+    "depositante": {
+      "address": "rwFpjYPVqToLxABmhEovkenKMfTdWyWTM8",
+      "public_key": "ED638D0465321EEE3A4BC6669B3B7A3C0F64A8F944D511FB305321B9C51AE347F5"
+    },
+    "tomador": {
+      "address": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+      "public_key": "EDD220C94AEDFCAD37F1BE5F4EBB7D29160DDD75D341A4BA0F69F786DD669CD1D7"
+    },
+    "emissor_fora_da_politica": {
+      "address": "rwA8M8q3NrD8HeaVfjv49ogQ4yVvCtcbuF",
+      "public_key": "EDA5FC2F307F96C4CFE8A6ECF94A65105C433B9900274321E83599C4EE0EC721DB"
+    },
+    "tomador_s6": {
+      "address": "ra4H4KzCKsmBmXwv2rw3pTEf5iR6uDuxQu",
+      "public_key": "ED74CFEDD62E094592E52BAAD641C8D5F8FB92933A365869F46054BEE825514E17"
+    },
+    "tomador_s7": {
+      "address": "rMz7q7kwzmnGucKvy7mVLLkcdSYsTHoEPk",
+      "public_key": "ED6344778D42C6223E2B83821D78C8327F46AEA2480911D7B9BCFA797FBAAA6D18"
+    }
+  },
+  "etapas": [
+    {
+      "etapa": "tomador.request_credential",
+      "valores": {
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "requested",
+        "request": {
+          "id": "3c9282241c5d48a682fd8f8ba0de0cb7",
+          "subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "etapa": "emissor_de_credenciais.issue_credential",
+      "valores": {
+        "request_id": "3c9282241c5d48a682fd8f8ba0de0cb7"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "issued",
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+        "status_index": 1,
+        "delivered": {
+          "id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+          "subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1"
+        },
+        "revoked_previous": []
+      }
+    },
+    {
+      "etapa": "tomador.request_attestation",
+      "valores": {
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "delivered",
+        "verifier": "verificador",
+        "presentation_id": "63bb6efb3d7b49cb821e5f51cabf79c9",
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7"
+      }
+    },
+    {
+      "etapa": "verificador.verify_and_attest",
+      "valores": {
+        "presentation_id": "63bb6efb3d7b49cb821e5f51cabf79c9"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "attested",
+        "hash": "7E7161940966B262A618A59FE62B92D64D05BE96CA9A18CE5EB2EE16BE5B22D8",
+        "transaction_result": "tesSUCCESS",
+        "subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmd1GNY8UA253X9c4A8FXExnvAXD8NTbDsrR4GgCRunmFu",
+        "verification": {
+          "id": "4377daad80cf4e7c9d6fca1e7711e970",
+          "presentation_id": "63bb6efb3d7b49cb821e5f51cabf79c9",
+          "status": "valid",
+          "subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+          "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+          "attestation_result": "attested"
+        }
+      }
+    },
+    {
+      "etapa": "tomador.accept_credential",
+      "valores": {
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "C75FDFFE23CF492F804456E61833BB1230CD3532CE75A00D56B7E0914FD78CCD",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "loan_broker.issue_challenge",
+      "valores": {},
+      "ok": true,
+      "resultado": {}
+    },
+    {
+      "etapa": "tomador.present_credential",
+      "valores": {
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "delivered",
+        "verifier": "loan_broker",
+        "presentation_id": "5862440c5596472ebee03635530ecbef",
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7"
+      }
+    },
+    {
+      "etapa": "loan_broker.verify_presentation",
+      "valores": {
+        "presentation_id": "5862440c5596472ebee03635530ecbef"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "verified",
+        "underwriting": {
+          "id": "0de671cbd5a04124bbe6742826d49e8e",
+          "presentation_id": "5862440c5596472ebee03635530ecbef",
+          "vc_issuer": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+          "attester": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+          "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmd1GNY8UA253X9c4A8FXExnvAXD8NTbDsrR4GgCRunmFu",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+          "risk_class": "B",
+          "recommended_limit": {
+            "currency": "XRP",
+            "value": "500"
+          },
+          "max_term_days": 180,
+          "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+          "status": "valid"
+        }
+      }
+    },
+    {
+      "etapa": "loan_broker.prepare_loan",
+      "valores": {
+        "principal": "100",
+        "payment_total": "1",
+        "payment_interval": "86400",
+        "interest_rate": "0"
+      },
+      "ok": true,
+      "resultado": {
+        "result": "prepared",
+        "proposal": {
+          "id": "7f0b55a1f58a4003a87474f977ddfeb7",
+          "fingerprint": "84d0d90157e423b29dd57dbb033c82e4fe144af76c15a617bc17894bdf82501c",
+          "status": "open"
+        }
+      }
+    },
+    {
+      "etapa": "tomador.sign_submit_loan",
+      "valores": {
+        "proposal_id": "7f0b55a1f58a4003a87474f977ddfeb7",
+        "proposal_fingerprint": "84d0d90157e423b29dd57dbb033c82e4fe144af76c15a617bc17894bdf82501c"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "1E63F19EF125891F219B92129AAC2F15F2B6D9B1655F3CEAAA0E45E0F6BB368A",
+        "result": "tesSUCCESS",
+        "loan_id": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8"
+      }
+    },
+    {
+      "etapa": "tomador.consult_loan",
+      "valores": {
+        "loan_id": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8"
+      },
+      "ok": true,
+      "resultado": {
+        "status": "success"
+      }
+    },
+    {
+      "etapa": "tomador.pay_loan",
+      "valores": {
+        "loan_id": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8",
+        "amount": "100.0"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "E166A3F2C7B00BAEB361AB0EB43EEDE196D7C431CAC27D56CEE1D29F542614B2",
+        "result": "tesSUCCESS"
+      }
+    },
+    {
+      "etapa": "tomador.delete_loan",
+      "valores": {
+        "loan_id": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8"
+      },
+      "ok": true,
+      "resultado": {
+        "hash": "85EBBC2812F9694F8721A2E90FD0663E8EA7229AEE02AB9D47A34EE7D7010928",
+        "result": "tesSUCCESS"
+      }
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "tomador: VP entregue ao Verificador com a VC urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+      "ok": true,
+      "detalhe": {
+        "result": "delivered",
+        "verifier": "verificador",
+        "presentation_id": "63bb6efb3d7b49cb821e5f51cabf79c9",
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7"
+      }
+    },
+    {
+      "descricao": "Verificador atesta a VC do Tomador (tesSUCCESS)",
+      "ok": true,
+      "detalhe": {
+        "result": "attested",
+        "hash": "7E7161940966B262A618A59FE62B92D64D05BE96CA9A18CE5EB2EE16BE5B22D8",
+        "transaction_result": "tesSUCCESS",
+        "subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmd1GNY8UA253X9c4A8FXExnvAXD8NTbDsrR4GgCRunmFu",
+        "verification": {
+          "id": "4377daad80cf4e7c9d6fca1e7711e970",
+          "presentation_id": "63bb6efb3d7b49cb821e5f51cabf79c9",
+          "status": "valid",
+          "subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+          "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+          "attestation_result": "attested"
+        }
+      }
+    },
+    {
+      "descricao": "tomador: Credential PISTIS:CREDIT-ELIG:B:v1 no ledger com Issuer = Verificador",
+      "ok": true,
+      "detalhe": {
+        "CredentialType": "5049535449533A4352454449542D454C49473A423A7631",
+        "Expiration": 855182149,
+        "Flags": 65536,
+        "Issuer": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+        "IssuerNode": "0",
+        "LedgerEntryType": "Credential",
+        "PreviousTxnID": "C75FDFFE23CF492F804456E61833BB1230CD3532CE75A00D56B7E0914FD78CCD",
+        "PreviousTxnLgrSeq": 20918,
+        "Subject": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+        "SubjectNode": "0",
+        "URI": "68747470733A2F2F7665726966696361646F722E37362D31332D3136342D3134312E73736C69702E696F2F706F632D7069737469732F646F63756D656E746F732F7A516D6431474E59385541323533583963344138465845786E76415844384E5462447372523447674352756E6D4675",
+        "index": "1215CAF4962197FE6EE1605F1387B1C55111320A32B1A0D0C5D811E36E60350F"
+      }
+    },
+    {
+      "descricao": "tomador: URI da Credential é recibo cujo verifiedCredential.id é a VC atestada",
+      "ok": true,
+      "detalhe": {
+        "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmd1GNY8UA253X9c4A8FXExnvAXD8NTbDsrR4GgCRunmFu",
+        "verifiedCredential": {
+          "id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+          "issuer": "did:xrpl:777:r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+          "digest": "8baac06c7fddcf6c83a2587ca745d59ac0c63aa8417193d08255b5dddc001432",
+          "digestAlgorithm": "sha-256",
+          "credentialStatus": {
+            "id": "did:xrpl:777:r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb#status-list-1",
+            "statusListCredential": "did:xrpl:777:r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb#status-list",
+            "statusListIndex": "1",
+            "statusPurpose": "revocation",
+            "type": "BitstringStatusListEntry"
+          }
+        }
+      }
+    },
+    {
+      "descricao": "tomador: recibo assinado pelo Verificador e com o Emissor da VC",
+      "ok": true,
+      "detalhe": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "created": "2026-12-07T22:35:50Z",
+        "verificationMethod": "did:xrpl:777:rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK#key-1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+          "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2Wnvzb4467tHaM3shqfqW26QyWGRGQdVfBYw74gchEopsWX65MEotw3Ub4uKDuU7mRLGbR3K88rWaCyGy8oUHFdy"
+      }
+    },
+    {
+      "descricao": "tomador: Credential aceita",
+      "ok": true,
+      "detalhe": 65536
+    },
+    {
+      "descricao": "Loan Broker aceita a VP: atestador = Verificador, VC = a do recibo, Emissor da VC",
+      "ok": true,
+      "detalhe": {
+        "id": "0de671cbd5a04124bbe6742826d49e8e",
+        "presentation_id": "5862440c5596472ebee03635530ecbef",
+        "vc_issuer": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+        "attester": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmd1GNY8UA253X9c4A8FXExnvAXD8NTbDsrR4GgCRunmFu",
+        "credential_type": "PISTIS:CREDIT-ELIG:B:v1",
+        "risk_class": "B",
+        "recommended_limit": {
+          "currency": "XRP",
+          "value": "500"
+        },
+        "max_term_days": 180,
+        "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+        "status": "valid"
+      }
+    },
+    {
+      "descricao": "subscrição com limite de 500 XRP (teto da classe B)",
+      "ok": true,
+      "detalhe": {
+        "currency": "XRP",
+        "value": "500"
+      }
+    },
+    {
+      "descricao": "LoanSet validado (tesSUCCESS)",
+      "ok": true,
+      "detalhe": {
+        "hash": "1E63F19EF125891F219B92129AAC2F15F2B6D9B1655F3CEAAA0E45E0F6BB368A",
+        "result": "tesSUCCESS",
+        "loan_id": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8"
+      }
+    },
+    {
+      "descricao": "Loan registra CredentialIssuer = Verificador e CredentialType = classe B",
+      "ok": true,
+      "detalhe": {
+        "index": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8",
+        "Borrower": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+        "LoanBrokerID": "6C41EB3FEBB60B0AD4ED37D5638D39F0532C7A52B240D1999688B2CB96716EC6",
+        "PrincipalOutstanding": "100000000",
+        "TotalValueOutstanding": "100000000",
+        "PaymentRemaining": 1,
+        "CredentialIssuer": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+        "CredentialType": "5049535449533A4352454449542D454C49473A423A7631"
+      }
+    },
+    {
+      "descricao": "empréstimo quitado (sem parcelas e sem saldo)",
+      "ok": true,
+      "detalhe": {
+        "PaymentRemaining": 0,
+        "TotalValueOutstanding": "0"
+      }
+    },
+    {
+      "descricao": "LoanDelete validado e Loan removido do ledger",
+      "ok": true,
+      "detalhe": {
+        "hash": "85EBBC2812F9694F8721A2E90FD0663E8EA7229AEE02AB9D47A34EE7D7010928",
+        "result": "tesSUCCESS"
+      }
+    }
+  ],
+  "objetos": {
+    "credential": {
+      "index": "1215CAF4962197FE6EE1605F1387B1C55111320A32B1A0D0C5D811E36E60350F",
+      "uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmd1GNY8UA253X9c4A8FXExnvAXD8NTbDsrR4GgCRunmFu",
+      "expiration": 855182149,
+      "flags": 65536,
+      "receipt_id": "urn:uuid:78d8bf5b-3892-48cd-864e-d81d669f1ed8",
+      "vc_id": "urn:uuid:3c928224-1c5d-48a6-82fd-8f8ba0de0cb7",
+      "vc_digest": "8baac06c7fddcf6c83a2587ca745d59ac0c63aa8417193d08255b5dddc001432"
+    },
+    "loan": {
+      "index": "94FE3C7FEF98F08E960A66C6FBE634BAA02A3A3DCDB4DB4BA9E4CC85822ECBF8",
+      "Borrower": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+      "LoanBrokerID": "6C41EB3FEBB60B0AD4ED37D5638D39F0532C7A52B240D1999688B2CB96716EC6",
+      "PrincipalOutstanding": "100000000",
+      "TotalValueOutstanding": "100000000",
+      "PaymentRemaining": 1,
+      "CredentialIssuer": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+      "CredentialType": "5049535449533A4352454449542D454C49473A423A7631"
+    }
+  },
+  "observacoes": [],
+  "inicio": "2026-12-07T22:35:49.638490+00:00",
+  "fim": "2026-12-07T22:36:16.794235+00:00"
+}

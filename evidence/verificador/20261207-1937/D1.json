@@ -1,0 +1,112 @@
+{
+  "id": "D1",
+  "descricao": "Consulta do Depositante a partir do VaultID",
+  "passou": true,
+  "erro": null,
+  "contas": {
+    "emissor_de_credenciais": {
+      "address": "r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb",
+      "public_key": "EDFDE2238F5FC2594163B0EFE62CDDC04009D5905E92521493FD541C3CE007ACC1"
+    },
+    "verificador": {
+      "address": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+      "public_key": "ED7E9C732DADF0A56558E9B377945C17EB2D25F2EA119D7567134861A7AD92A5BE"
+    },
+    "loan_broker": {
+      "address": "rJd6WQHYJ6FSZjgphR7NqSks2dLXvge8i1",
+      "public_key": "EDBCE3A0C8BEDC251321750C20DFBBFD449F3158317376CFDB447DFA7EBF760F0C"
+    },
+    "depositante": {
+      "address": "rwFpjYPVqToLxABmhEovkenKMfTdWyWTM8",
+      "public_key": "ED638D0465321EEE3A4BC6669B3B7A3C0F64A8F944D511FB305321B9C51AE347F5"
+    },
+    "tomador": {
+      "address": "rM18NEdhTqGCCoDNmQcoV7NUjJVXu9YezW",
+      "public_key": "EDD220C94AEDFCAD37F1BE5F4EBB7D29160DDD75D341A4BA0F69F786DD669CD1D7"
+    },
+    "emissor_fora_da_politica": {
+      "address": "rwA8M8q3NrD8HeaVfjv49ogQ4yVvCtcbuF",
+      "public_key": "EDA5FC2F307F96C4CFE8A6ECF94A65105C433B9900274321E83599C4EE0EC721DB"
+    },
+    "tomador_s6": {
+      "address": "ra4H4KzCKsmBmXwv2rw3pTEf5iR6uDuxQu",
+      "public_key": "ED74CFEDD62E094592E52BAAD641C8D5F8FB92933A365869F46054BEE825514E17"
+    },
+    "tomador_s7": {
+      "address": "rMz7q7kwzmnGucKvy7mVLLkcdSYsTHoEPk",
+      "public_key": "ED6344778D42C6223E2B83821D78C8327F46AEA2480911D7B9BCFA797FBAAA6D18"
+    }
+  },
+  "etapas": [
+    {
+      "etapa": "depositante.consult_portfolio",
+      "valores": {
+        "vault_id": "CDB773F2F71C1085EB7829173BC9D40D452244E6DAB51FC1FF3501541553E0D3",
+        "loan_broker_id": "6C41EB3FEBB60B0AD4ED37D5638D39F0532C7A52B240D1999688B2CB96716EC6"
+      },
+      "ok": true,
+      "resultado": {}
+    }
+  ],
+  "verificacoes": [
+    {
+      "descricao": "política de Tomadores lida do Vault: único emissor on-chain é o Verificador",
+      "ok": true,
+      "detalhe": [
+        {
+          "issuer": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+          "credential_type": "PISTIS:CREDIT-ELIG:A:v1"
+        },
+        {
+          "issuer": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+          "credential_type": "PISTIS:CREDIT-ELIG:B:v1"
+        },
+        {
+          "issuer": "rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK",
+          "credential_type": "PISTIS:CREDIT-ELIG:C:v1"
+        }
+      ]
+    },
+    {
+      "descricao": "DID do Verificador resolvido e política obtida pelo serviço #politica",
+      "ok": true,
+      "detalhe": {
+        "did": "did:xrpl:777:rwXKsTD4J51o4o2j4hEon4sPXozaxu87oK"
+      }
+    },
+    {
+      "descricao": "Emissor aceito pela política com metodologia obtida pelo DID",
+      "ok": true,
+      "detalhe": {
+        "did": "did:xrpl:777:r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb"
+      }
+    },
+    {
+      "descricao": "o empréstimo do fluxo de referência aparece com o par (Verificador, classe B)",
+      "ok": true,
+      "detalhe": {
+        "loan_id": "FDD35DB3C5B8629286036F03E51A6A93C4000E60371BE96D5EDFE5C4C39ACC5E",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmaDCFjbtcRubMTePCmPuUzHK3HDgdSDGhcCfA9qThcutT"
+      }
+    },
+    {
+      "descricao": "recibo do empréstimo obtido e com prova válida do Verificador",
+      "ok": true,
+      "detalhe": {
+        "loan_id": "FDD35DB3C5B8629286036F03E51A6A93C4000E60371BE96D5EDFE5C4C39ACC5E",
+        "receipt_uri": "https://verificador.76-13-164-141.sslip.io/poc-pistis/documentos/zQmaDCFjbtcRubMTePCmPuUzHK3HDgdSDGhcCfA9qThcutT"
+      }
+    },
+    {
+      "descricao": "o recibo identifica o Emissor que avaliou o Tomador",
+      "ok": true,
+      "detalhe": "did:xrpl:777:r9FkxvGtg1bPM9r1fyUsPAYt6EYqhmw4rb"
+    }
+  ],
+  "objetos": {
+    "consulta": {}
+  },
+  "observacoes": [],
+  "inicio": "2026-12-07T22:37:56.716137+00:00",
+  "fim": "2026-12-07T22:37:57.640138+00:00"
+}

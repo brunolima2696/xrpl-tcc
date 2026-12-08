@@ -6,6 +6,7 @@ Duas redes do fork `xrpl-module`, isoladas das redes públicas por `network_id`,
 |---|---|---|---|
 | PoC | 777 | 5 validadores (`val-1`…`val-5`), quórum 4; observador `obs` | um validador por máquina ([hosts-pistis.txt](hosts-pistis.txt)); `obs` na vps |
 | Linha de base | 778 | 3 validadores, sem `PistisLending` | vps |
+| XLS-66.7.2 | 779 | 3 validadores, `LendingProtocolV1_1` e `V1_2`, sem `PistisLending` | vps |
 
 A linha de base tem os mesmos amendments, exceto o `PistisLending`. A imagem do `xrpld` é fixada por
 digest nos composes (`XRPLD_IMAGE` substitui).
@@ -75,6 +76,21 @@ XRPLD_BOOT=--start docker compose -f compose.baseline.yaml up -d
 docker compose -f compose.baseline.yaml up -d --force-recreate
 ```
 
+## Rede do XLS-66.7.2
+
+Usa a imagem do branch `pistis-on-develop` do `xrpl-module` (o `develop` do `rippled` `d91e7475b` com
+a extensão Pistis inerte), publicada pelo CI e fixada por digest em `compose.v12.yaml`;
+`XRPLD_IMAGE_V12` aponta outra.
+
+```bash
+./gen-keys.sh v12
+XRPLD_BOOT=--start docker compose -f compose.v12.yaml up -d
+docker compose -f compose.v12.yaml up -d --force-recreate
+```
+
+RPC dos nós na vps: PoC `val-1` 5005 e `obs` 5035; linha de base 6005; XLS-66.7.2 7005. Os cenários
+esperam os validadores da AWS em 5015, 5025, 5045 e 5055, por túnel (ver o README principal).
+
 ## Conferir
 
 ```bash
@@ -96,6 +112,9 @@ rm -rf nodes-pistis                                       # apaga a chave desta 
 ## Limites
 
 - Quórum 4 de 5: a rede segue com um validador parado; com dois, nenhum ledger novo fecha.
-- As 4 máquinas da AWS estão numa mesma conta: quem a controla tem 4 dos 5 votos. A rede mostra a
-  mecânica do consenso e da tolerância a falhas, não independência entre operadores.
+- As 4 máquinas da AWS estão numa mesma conta: quem a controla tem 4 dos 5 votos, o que basta para o
+  quórum. A rede mostra a mecânica do consenso e da tolerância a falhas, não independência entre
+  operadores.
+- Nas VMs da AWS (0,9 GB de RAM, contêiner limitado a 900 MB), o `--load` pode estourar a memória ao
+  carregar o último ledger. Nesse caso, suba o validador com `XRPLD_BOOT=--net`, que o busca nos peers.
 - Os serviços continuam todos na vps e leem `val-1` (Loan Broker) e `obs` (demais papéis).
